@@ -13,7 +13,7 @@ export default async function Page() {
     <>
       <Topo title="Utilizadores" />
       <p className="max-w-2xl text-suave">Quem pode entrar no painel da sua empresa. Um administrador gere credenciais, chaves e utilizadores. Só leitura vê apenas os movimentos.</p>
-      <ul className="divide-y divide-linha border-y border-linha">
+      <ul className="divide-y divide-linha rounded-xl border border-linha bg-white px-5">
         {users.map((u) => (
           <Pessoa key={u.id} name={u.name} email={u.email} role={u.role} active={u.active} you={u.id === user.id}>
             {u.id !== user.id && <ActionForm key={String(u.active)} action={toggleUser.bind(null, u.id, !u.active)} submit={u.active ? "Desativar" : "Ativar"} secondary danger={u.active} className="flex flex-wrap items-center justify-end gap-3"

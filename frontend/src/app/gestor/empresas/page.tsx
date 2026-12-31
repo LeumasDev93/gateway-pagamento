@@ -33,8 +33,8 @@ export default async function Page() {
               </li>
             ))}
           </ul>
-          <div className="hidden overflow-x-auto md:block">
-            <table className="tabela">
+          <div className="hidden overflow-x-auto rounded-xl border border-linha bg-white px-5 pb-1 md:block">
+            <table className="tabela border-t-0">
               <thead><tr><th>Empresa</th><th>SISP produção</th><th className="hidden min-[1150px]:table-cell">SISP teste</th><th className="text-right">Recebido em produção</th><th><span className="sr-only">Ações</span></th></tr></thead>
               <tbody>
                 {companies.map((c) => (

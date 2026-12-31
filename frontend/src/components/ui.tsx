@@ -28,7 +28,7 @@ export function Shell({ user, title, links, children }: { user: User; title: str
           <form action={logout}><button className="-mr-2 cursor-pointer rounded-md px-3 py-2 font-semibold hover:bg-white/10">Sair</button></form>
         </div>
       </header>
-      <main className="painel mx-auto w-full max-w-6xl min-w-0 space-y-7 px-4 py-7 sm:px-8 lg:py-10">
+      <main className="painel w-full min-w-0 space-y-6 bg-fundo px-4 py-7 sm:px-8 lg:py-9 2xl:px-12">
         {children}
         {!user.sso && <p className="border-t border-linha pt-5 text-sm text-suave lg:hidden">Sessão de {user.name}. <Link href="/senha" className="ligacao">Mudar palavra-passe</Link></p>}
       </main>
@@ -91,10 +91,10 @@ export const Ponto = ({ ok, children }: { ok: boolean; children: React.ReactNode
 
 export function EnvTabs({ base, env }: { base: string; env: Environment }) {
   return (
-    <nav aria-label="Ambiente" className="flex rounded-lg bg-fundo p-1">
+    <nav aria-label="Ambiente" className="flex rounded-lg border border-linha bg-white p-1">
       {(["producao", "teste"] as const).map((e) => (
         <Link key={e} href={`${base}?ambiente=${e}`} aria-current={env === e ? "page" : undefined}
-          className="rounded-md px-4 py-2 text-sm font-semibold text-suave hover:text-tinta aria-[current=page]:bg-white aria-[current=page]:text-tinta aria-[current=page]:shadow-sm">{envLabel(e)}</Link>
+          className="rounded-md px-4 py-2 text-sm font-semibold text-suave hover:text-tinta aria-[current=page]:bg-marca aria-[current=page]:text-white">{envLabel(e)}</Link>
       ))}
     </nav>
   );
@@ -134,7 +134,7 @@ export function SummaryCards({ rows, env }: { rows: { status: PaymentStatus; cou
 export function PaymentFilters({ f, env, companies }: { f: Record<string, string | undefined>; env: Environment; companies?: { id: string; name: string }[] }) {
   const active = Boolean(f.estado || f.de || f.ate || f.q || f.empresa);
   return (
-    <form aria-label="Filtros" className="flex flex-wrap items-end gap-3 rounded-xl bg-fundo p-4 *:min-w-[8.75rem] *:flex-1">
+    <form aria-label="Filtros" className="flex flex-wrap items-end gap-3 rounded-xl border border-linha bg-white p-4 *:min-w-[8.75rem] *:flex-1">
       <Select label="Ambiente" name="ambiente" defaultValue={env}><option value="producao">Produção</option><option value="teste">Teste</option></Select>
       {companies && <Select label="Empresa" name="empresa" defaultValue={f.empresa ?? ""}><option value="">Todas</option>{companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select>}
       <Select label="Estado" name="estado" defaultValue={f.estado ?? ""}><option value="">Todos</option>{STATUSES.map((s) => <option key={s} value={s}>{LABELS[s]}</option>)}</Select>
@@ -154,7 +154,7 @@ export function PaymentsTable({ rows, href, showCompany, empty = "Não há pagam
   const ref = (p: Payment) => (href ? <Link className="ligacao" href={`${href}/${p.reference}`}>{p.merchantRef}</Link> : p.merchantRef);
   return (
     <>
-      <ul className="divide-y divide-linha border-y border-linha md:hidden">
+      <ul className="divide-y divide-linha rounded-xl border border-linha bg-white px-4 md:hidden">
         {rows.map((p) => (
           <li key={p.reference} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 py-3.5">
             <span className="font-semibold break-words">{ref(p)}</span>
@@ -165,8 +165,8 @@ export function PaymentsTable({ rows, href, showCompany, empty = "Não há pagam
           </li>
         ))}
       </ul>
-      <div className="hidden overflow-x-auto md:block">
-        <table className="tabela">
+      <div className="hidden overflow-x-auto rounded-xl border border-linha bg-white px-5 pb-1 md:block">
+        <table className="tabela border-t-0">
           <thead><tr><th>Referência</th><th>{showCompany ? "Empresa e cliente" : "Cliente"}</th><th className="hidden xl:table-cell">Plataforma</th><th>Data</th><th>Estado</th><th className="text-right">Montante</th>{action && <th><span className="sr-only">Ações</span></th>}</tr></thead>
           <tbody>
             {rows.map((p) => (

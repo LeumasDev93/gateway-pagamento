@@ -37,13 +37,14 @@ body { background: #fff; color: var(--color-tinta); }
   .rotulo { @apply block text-sm font-medium; }
   .ajuda { @apply mt-1.5 block text-[13px] leading-snug font-normal text-suave; }
   .tabela { @apply w-full border-t-2 border-tinta text-left text-[15px]; }
-  .tabela th { @apply border-b border-linha px-3 py-2.5 text-sm font-medium whitespace-nowrap text-suave; }
+  .tabela th { @apply border-b border-linha px-3 py-3 text-sm font-medium whitespace-nowrap text-suave; }
   .tabela td { @apply border-b border-linha px-3 py-3.5; }
   .tabela th:first-child, .tabela td:first-child { @apply pl-0; }
   .tabela th:last-child, .tabela td:last-child { @apply pr-0; }
-  .tabela tbody tr:hover { @apply bg-fundo; }
+  .tabela tbody tr:hover { @apply bg-fundo/70; }
+  .tabela tbody tr:last-child td { @apply border-b-0; }
   .ligacao { @apply font-semibold text-marca underline decoration-marca/35 underline-offset-3 hover:decoration-marca; }
   .codigo { @apply overflow-x-auto rounded-lg bg-tinta p-4 font-mono text-[13px] leading-relaxed text-white; }
-  .vazio { @apply rounded-xl border border-dashed border-[#b3c0c6] bg-fundo/60 px-5 py-10 text-center text-suave; }
+  .vazio { @apply rounded-xl border border-dashed border-[#b3c0c6] bg-white px-5 py-10 text-center text-suave; }
   .etiqueta { @apply inline-flex items-center rounded-md px-2 py-0.5 text-[13px] font-semibold whitespace-nowrap; }
 }
