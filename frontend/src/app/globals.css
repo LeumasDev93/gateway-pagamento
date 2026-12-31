@@ -18,6 +18,7 @@ body { background: #fff; color: var(--color-tinta); }
 
 /* Foco de teclado igual em todo o lado; no menu escuro passa a branco */
 .escuro :where(a, button):focus-visible { outline-color: #fff; }
+.painel { --color-fundo: #f1f4f3; }
 :where(a, button, summary, select, [tabindex]):focus-visible { outline: 3px solid var(--color-marca); outline-offset: 2px; border-radius: 0.375rem; }
 
 .painel h1 { font-size: clamp(1.75rem, 4vw, 2.5rem); line-height: 1.05; font-weight: 800; font-stretch: 112%; }
@@ -25,7 +26,7 @@ body { background: #fff; color: var(--color-tinta); }
 .painel h3 { font-size: 1rem; font-weight: 700; }
 
 @layer components {
-  .card { @apply rounded-xl border border-linha bg-white p-5 sm:p-6; }
+  .card { @apply rounded-3xl border border-linha bg-white p-5 sm:p-6; }
   .btn { @apply inline-flex min-h-10 cursor-pointer items-center justify-center rounded-lg bg-marca px-4 py-2 text-sm font-semibold whitespace-nowrap text-white hover:bg-marca-escura disabled:cursor-default disabled:opacity-60; }
   .btn-sec { @apply inline-flex min-h-10 cursor-pointer items-center justify-center rounded-lg border border-[#b3c0c6] bg-white px-3.5 py-2 text-sm font-semibold whitespace-nowrap text-marca hover:border-marca hover:bg-fundo disabled:cursor-default disabled:opacity-60; }
   .btn-perigo { @apply inline-flex min-h-10 cursor-pointer items-center justify-center rounded-lg border border-red-300 bg-white px-3.5 py-2 text-sm font-semibold whitespace-nowrap text-red-800 hover:border-red-700 hover:bg-red-50 disabled:cursor-default disabled:opacity-60; }

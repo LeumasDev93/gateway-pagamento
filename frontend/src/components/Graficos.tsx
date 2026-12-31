@@ -54,8 +54,8 @@ export function RecebidoPorDia({ dias }: { dias: Dia[] }) {
         <div className="absolute inset-y-0 right-0 left-16 flex items-end gap-[2px]">
           {dias.map((x, k) => (
             <button key={x.dia} type="button" aria-label={`${longo(x.dia)}: ${money(x.recebido)}`} onMouseEnter={() => setI(k)} onFocus={() => setI(k)} onBlur={() => setI(null)}
-              className="flex h-full flex-1 cursor-default items-end rounded-t-sm hover:bg-fundo focus-visible:outline-offset-0">
-              <span className={`block w-full rounded-t-[4px] ${i === k ? "bg-ouro" : "bg-marca"}`} style={{ height: `${(x.recebido / max) * 100}%`, minHeight: x.recebido ? 3 : 0 }} />
+              className="flex h-full flex-1 cursor-default items-end rounded-lg hover:bg-fundo focus-visible:outline-offset-0">
+              <span className={`mx-auto block w-full max-w-3.5 rounded-full ${i === k ? "bg-ouro" : "bg-tinta"}`} style={{ height: `${(x.recebido / max) * 100}%`, minHeight: x.recebido ? 3 : 0 }} />
             </button>
           ))}
         </div>

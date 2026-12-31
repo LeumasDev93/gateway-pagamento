@@ -10,31 +10,51 @@ import type { Payment } from "@/lib/types";
 import { amount, dateTime, envLabel, money, STATUSES, type Environment, type PaymentStatus } from "@/lib/util";
 
 export function Shell({ user, title, links, children }: { user: User; title: string; links: [string, string][]; children: React.ReactNode }) {
-  const sair = "cursor-pointer rounded-lg px-3 py-2 text-sm font-semibold text-white/85 hover:bg-white/10 hover:text-white";
+  const movimentos = user.role === "GESTOR" ? "/gestor/pagamentos" : "/painel/pagamentos";
+  const hoje = new Date().toLocaleDateString("pt-PT", { timeZone: "Atlantic/Cape_Verde", day: "2-digit", month: "2-digit", year: "numeric" });
   return (
-    <div className="lg:grid lg:min-h-dvh lg:grid-cols-[16.5rem_minmax(0,1fr)]">
-      <header className="escuro relative z-20 bg-tinta text-white print:hidden lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:py-5">
-        <div className="flex items-center gap-3 px-4 pt-3 lg:px-5 lg:pt-0 lg:pb-6">
+    <div className="min-h-dvh bg-[#e8eeed] lg:grid lg:grid-cols-[15.5rem_minmax(0,1fr)] lg:p-3 lg:pl-0">
+      <header className="relative z-20 print:hidden lg:sticky lg:top-3 lg:flex lg:h-[calc(100dvh-1.5rem)] lg:flex-col lg:py-5">
+        <div className="flex items-center gap-3 px-4 pt-3 lg:px-6 lg:pt-1 lg:pb-8">
           <Marca className="h-9 w-9 shrink-0" />
           <strong className="min-w-0 flex-1 truncate text-lg leading-tight lg:break-words lg:whitespace-normal" title={title}>{title}</strong>
           <Link href="/perfil" aria-label={`Perfil de ${user.name}`} className="rounded-full lg:hidden"><Avatar nome={user.name} className="h-9 w-9 text-xs" /></Link>
-          <form action={logout} className="-mr-2 lg:hidden"><button className={sair}>Sair</button></form>
+          <form action={logout} className="-mr-2 lg:hidden"><button className="cursor-pointer rounded-lg px-3 py-2 text-sm font-semibold text-marca hover:bg-white">Sair</button></form>
         </div>
         {/* No telemóvel o menu desliza para o lado: a sombra à direita mostra que há mais */}
         <div className="relative lg:flex-1 lg:overflow-y-auto">
-          <p className="hidden px-6 pb-2 text-xs font-bold tracking-wide text-white/55 uppercase lg:block">Menu</p>
-          <nav aria-label="Menu" className="flex gap-1 overflow-x-auto px-3 py-3 pr-10 [scrollbar-width:none] lg:flex-col lg:overflow-visible lg:py-0 lg:pr-3"><NavLinks links={links} /></nav>
-          <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-linear-to-l from-tinta to-transparent lg:hidden" />
+          <nav aria-label="Menu" className="flex gap-1 overflow-x-auto px-3 py-3 pr-10 [scrollbar-width:none] lg:flex-col lg:gap-1.5 lg:overflow-visible lg:py-0 lg:pr-5 lg:pl-0"><NavLinks links={links} /></nav>
+          <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-linear-to-l from-[#e8eeed] to-transparent lg:hidden" />
         </div>
-        <div className="mx-3 mt-4 hidden items-center gap-1 rounded-xl bg-white/8 p-1.5 lg:flex">
-          <Link href="/perfil" title="Ver o meu perfil" className="flex min-w-0 flex-1 items-center gap-3 rounded-lg p-1.5 hover:bg-white/10">
-            <Avatar nome={user.name} />
-            <span className="min-w-0"><span className="block truncate text-sm font-bold">{user.name}</span><span className="block truncate text-xs text-white/70">{PAPEL[user.role]}</span></span>
-          </Link>
-          <form action={logout}><button className={sair}>Sair</button></form>
+        <div className="escuro relative mx-4 mt-4 hidden overflow-hidden rounded-3xl bg-tinta p-4 text-white lg:block">
+          <span aria-hidden="true" className="absolute -top-12 -right-10 h-32 w-32 rounded-full bg-marca" />
+          <div className="relative">
+            <Avatar nome={user.name} className="h-11 w-11 text-sm ring-2 ring-white/20" />
+            <p className="mt-3 truncate font-bold" title={user.name}>{user.name}</p>
+            <p className="truncate text-sm text-white/75">{PAPEL[user.role]}</p>
+            <div className="mt-4 flex gap-2">
+              <Link href="/perfil" className="flex-1 rounded-xl bg-white px-3 py-2 text-center text-sm font-bold text-tinta hover:bg-ouro">Perfil</Link>
+              <form action={logout}><button className="cursor-pointer rounded-xl bg-white/15 px-3 py-2 text-sm font-semibold hover:bg-white/25">Sair</button></form>
+            </div>
+          </div>
         </div>
       </header>
-      <main className="painel w-full min-w-0 space-y-6 bg-fundo px-4 py-7 sm:px-8 lg:py-9 2xl:px-12">{children}</main>
+      <div className="min-w-0 bg-white lg:rounded-[2rem] lg:shadow-[0_1px_2px_rgba(20,33,43,.06)]">
+        <div className="flex flex-wrap items-center gap-3 px-4 pt-5 sm:px-8 lg:pt-6 2xl:px-10 print:hidden">
+          <form action={movimentos} role="search" className="relative min-w-0 flex-1 sm:max-w-sm">
+            <svg viewBox="0 0 24 24" aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3.5 h-[18px] w-[18px] -translate-y-1/2 text-suave" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4 4" /></svg>
+            <input name="q" type="search" aria-label="Procurar movimentos" placeholder="Procurar por referência ou email" className="h-11 w-full rounded-xl bg-[#f1f4f3] pr-3 pl-10 text-[15px] outline-none placeholder:text-[#7b8a93] focus:ring-3 focus:ring-marca/25" />
+          </form>
+          <span className="ml-auto hidden h-11 items-center gap-2 rounded-xl bg-[#f1f4f3] px-4 text-sm font-semibold tabular-nums md:inline-flex">
+            {hoje}
+            <svg viewBox="0 0 24 24" aria-hidden="true" className="h-[18px] w-[18px] text-marca" fill="currentColor"><path d="M8 3a1 1 0 0 1 1 1v1h6V4a1 1 0 1 1 2 0v1h1a2 2 0 0 1 2 2v2H4V7a2 2 0 0 1 2-2h1V4a1 1 0 0 1 1-1ZM4 11h16v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-7Z" /></svg>
+          </span>
+          <Link href="/perfil" className="hidden h-11 items-center gap-2.5 rounded-xl border border-linha pr-4 pl-1.5 text-sm font-bold hover:border-marca md:inline-flex">
+            <Avatar nome={user.name} className="h-8 w-8 text-xs" /><span className="max-w-40 truncate">{user.name}</span>
+          </Link>
+        </div>
+        <main className="painel w-full min-w-0 space-y-6 px-4 py-6 sm:px-8 2xl:px-10">{children}</main>
+      </div>
     </div>
   );
 }

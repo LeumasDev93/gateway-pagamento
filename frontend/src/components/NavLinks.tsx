@@ -19,7 +19,7 @@ export function NavLinks({ links }: { links: [string, string][] }) {
   const path = usePathname();
   return links.map(([href, label], i) => (
     <Link key={href} href={href} {...(href === "/docs" && { target: "_blank", rel: "noopener" })} aria-current={(i === 0 ? path === href : path.startsWith(href)) ? "page" : undefined}
-      className="flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-[15px] font-medium text-white/80 hover:bg-white/10 hover:text-white aria-[current=page]:bg-ouro aria-[current=page]:font-bold aria-[current=page]:text-tinta lg:py-2.5">
+      className="flex shrink-0 items-center gap-3 rounded-xl px-3.5 py-2 text-[15px] font-medium text-[#4a5a64] hover:bg-white hover:text-tinta aria-[current=page]:bg-tinta aria-[current=page]:font-semibold aria-[current=page]:text-white lg:rounded-l-none lg:rounded-r-2xl lg:py-3 lg:pl-6">
       <svg viewBox="0 0 24 24" aria-hidden="true" className="hidden h-5 w-5 shrink-0 lg:block" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={ICONES[i === 0 ? "" : href.split("/").pop()!] ?? ICONES.docs} /></svg>
       {label}
       {/* A documentação abre noutro separador, para não sair do painel */}
