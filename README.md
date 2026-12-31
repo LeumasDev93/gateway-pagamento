@@ -75,6 +75,11 @@ Como funciona:
   a saúde, a entrada e o painel do gestor. A manutenção da aplicação da API para a API pública, o checkout e os dados dos painéis das
   empresas; a dos painéis para os painéis das empresas, o recibo e a documentação.
 
+## Documentação da API
+
+Swagger em `/swagger` no backend (OpenAPI em `/openapi`), só com a API das empresas. O guia com exemplos está em `/docs`, nos painéis.
+Os textos estão nas anotações do `ApiController` e em `OpenApiConfig`.
+
 ## Testes
 
 `mvn test` na pasta `backend/`: fluxo completo por HTTP com PostgreSQL real, assinaturas SISP e isolamento entre empresas; e a entrada
