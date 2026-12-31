@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import type { ActionState } from "@/components/ActionForm";
 import { send } from "@/lib/backend";
 
@@ -33,4 +34,14 @@ export async function toggleUser(user: string, active: boolean, _p: ActionState,
 }
 export async function resendWebhook(delivery: string, _p: ActionState, _d: FormData) {
   return run("POST", `/avisos/${id(delivery)}/reenviar`);
+}
+
+/** Pede o reembolso e leva o browser à página do gateway que abre o SISP. */
+async function refundAt(path: string): Promise<ActionState> {
+  const result = (await send("POST", path)) as ActionState & { url?: string };
+  if (result?.url) redirect(result.url);
+  return result?.error ? result : { error: "Não foi possível pedir o reembolso." };
+}
+export async function refundPayment(ref: string, _p: ActionState, _d: FormData) {
+  return refundAt(`/empresa/admin/pagamentos/${id(ref)}/reembolso`);
 }

@@ -42,8 +42,9 @@ const COLORS: Record<PaymentStatus, string> = {
   FALHA: "bg-red-100 text-red-900",
   CANCELADO: "bg-slate-200 text-slate-800",
   EXPIRADO: "bg-slate-200 text-slate-800",
+  REEMBOLSADO: "bg-violet-100 text-violet-900",
 };
-export const LABELS: Record<PaymentStatus, string> = { PAGO: "Pago", PENDENTE: "Pendente", FALHA: "Falhou", CANCELADO: "Cancelado", EXPIRADO: "Expirado" };
+export const LABELS: Record<PaymentStatus, string> = { PAGO: "Pago", PENDENTE: "Pendente", FALHA: "Falhou", CANCELADO: "Cancelado", EXPIRADO: "Expirado", REEMBOLSADO: "Reembolsado" };
 
 export const StatusBadge = ({ status }: { status: PaymentStatus }) => <span className={`rounded px-2 py-0.5 text-xs font-medium ${COLORS[status]}`}>{LABELS[status]}</span>;
 
@@ -94,12 +95,12 @@ export function PaymentFilters({ f, env, companies }: { f: Record<string, string
   );
 }
 
-export function PaymentsTable({ rows, href, showCompany }: { rows: Payment[]; href?: string; showCompany?: boolean }) {
+export function PaymentsTable({ rows, href, showCompany, action }: { rows: Payment[]; href?: string; showCompany?: boolean; action?: (p: Payment) => React.ReactNode }) {
   if (!rows.length) return <p className="card text-sm text-suave">Ainda não há pagamentos com estes critérios.</p>;
   return (
     <div className="card overflow-x-auto p-0">
       <table className="tabela">
-        <thead><tr><th>Data</th>{showCompany && <th>Empresa</th>}<th>Referência</th><th>Cliente</th><th>Integração</th><th>Estado</th><th className="text-right">Montante</th></tr></thead>
+        <thead><tr><th>Data</th>{showCompany && <th>Empresa</th>}<th>Referência</th><th>Cliente</th><th>Integração</th><th>Estado</th><th className="text-right">Montante</th>{action && <th />}</tr></thead>
         <tbody>
           {rows.map((p) => (
             <tr key={p.reference}>
@@ -110,6 +111,7 @@ export function PaymentsTable({ rows, href, showCompany }: { rows: Payment[]; hr
               <td>{p.clientName}</td>
               <td><StatusBadge status={p.status} /></td>
               <td className="text-right whitespace-nowrap tabular-nums">{money(p.amount)}</td>
+              {action && <td className="text-right">{action(p)}</td>}
             </tr>
           ))}
         </tbody>

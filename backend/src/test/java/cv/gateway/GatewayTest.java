@@ -337,6 +337,51 @@ class GatewayTest {
     }
 
     @Test
+    void reembolso() throws Exception {
+        var i = ok(intent(a));
+        String ref = i.get("reference").asString();
+        String path = "/empresa/admin/pagamentos/" + ref + "/reembolso";
+        assertEquals(409, painel(a.session, "POST", path, null).status(), "só depois de pago");
+        Form pago = open(i).get(0);
+        assertEquals(303, post(pago).status());
+        assertEquals(404, painel(b.session, "POST", path, null).status(), "outra empresa não reembolsa");
+        assertEquals(401, painel("", "POST", path, null).status());
+
+        String first = ok(painel(a.session, "POST", path, null)).get("url").asString();
+        String url = ok(painel(manager, "POST", "/gestor/pagamentos/" + ref + "/reembolso", null)).get("url").asString();
+        assertEquals(404, send("GET", first, null).status(), "o pedido anterior foi substituído");
+        assertEquals(404, send("GET", url + "x", null).status());
+        Form sisp = forms(send("GET", url, null).body()).get(0);
+        assertEquals("4", sisp.fields().get("transactionCode"));
+        assertEquals("R", sisp.fields().get("reversal"));
+        assertEquals(400, send("POST", sisp.action(), sisp.encode("transactionID", "1")).status(), "tem de ser a transação deste pagamento");
+        assertEquals(400, send("POST", sisp.action(), sisp.encode("amount", "1")).status());
+        var f = forms(send("POST", sisp.action(), sisp.encode()).body());
+        assertEquals(400, post(f.get(0), "resultFingerPrint", "falso").status());
+        assertEquals(400, post(f.get(0), "merchantRespMerchantSession", "Sxxxxxxxxxxxxxx").status());
+        assertEquals(400, send("POST", f.get(0).action().replace("/reembolso", ""), f.get(0).encode()).status(), "não serve como retorno de pagamento");
+        assertEquals("PAGO", status(a, ref));
+        assertEquals(200, post(f.get(1)).status());
+        assertEquals("PAGO", status(a, ref), "uma recusa não muda o pagamento");
+        assertEquals(400, post(f.get(0)).status(), "o pedido recusado já terminou");
+
+        sisp = forms(send("GET", ok(painel(a.session, "POST", path, null)).get("url").asString(), null).body()).get(0);
+        f = forms(send("POST", sisp.action(), sisp.encode()).body());
+        assertTrue(post(f.get(0)).body().contains("Reembolso concluído"));
+        var pub = ok(api(a, "GET", "/intencao/" + ref, null));
+        assertEquals("REEMBOLSADO", pub.get("status").asString());
+        assertFalse(pub.get("refundedAt").isNull());
+        await(() -> hooksFor(ref).stream().anyMatch(h -> h[0].contains("pagamento.reembolsado")), "webhook do reembolso");
+        post(pago);
+        assertEquals("REEMBOLSADO", status(a, ref), "repetir o retorno do pagamento não desfaz o reembolso");
+        assertEquals(409, painel(a.session, "POST", path, null).status());
+        var detail = ok(painel(a.session, "GET", "/empresa/pagamentos/" + ref, null));
+        assertEquals(3, detail.get("refunds").size());
+        assertEquals("CONCLUIDO", detail.get("refunds").get(0).get("status").asString());
+        assertTrue(ok(painel(a.session, "GET", "/empresa/pagamentos?ambiente=teste&estado=REEMBOLSADO", null)).get("rows").size() >= 1);
+    }
+
+    @Test
     void isolamentoEntreEmpresas() {
         String ref = pay(a);
         assertEquals(404, api(b, "GET", "/intencao/" + ref, null).status());
