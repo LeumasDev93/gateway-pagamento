@@ -241,7 +241,7 @@ public class PaymentService {
     }
 
     /**
-     * Processa o retorno do SISP. PAGO nunca muda; um sucesso com assinatura válida prevalece sobre
+     * Processa o retorno do SISP. PAGO só muda por reembolso; um sucesso com assinatura válida prevalece sobre
      * CANCELADO, EXPIRADO ou FALHA, porque o cartão foi mesmo cobrado. Vazio quando o retorno não é autêntico.
      */
     public Optional<Payment> processReturn(UUID reference, Map<String, String> body) {
@@ -254,7 +254,7 @@ public class PaymentService {
             log.warn("Retorno SISP ignorado (sessão ou referência inválida): {}", reference);
             return Optional.empty();
         }
-        if (p.status().equals("PAGO")) return Optional.of(p);
+        if (p.status().equals("PAGO") || p.status().equals("REEMBOLSADO")) return Optional.of(p);
         var config = configs.forPayment(p.companyId(), p.environment(), p.simulator())
                 .orElseThrow(() -> new IllegalStateException("Credenciais SISP em falta para validar o retorno " + reference));
 
@@ -307,7 +307,7 @@ public class PaymentService {
                   UPDATE payments SET status = :status, message = :message, result_timestamp = :ts, message_type = :type, sisp_transaction_id = :tid,
                     clearing_period = :cp, message_id = :mid, pan_masked = :pan, client_receipt = :receipt, raw_callback = CAST(:raw AS jsonb),
                     paid_at = CASE WHEN CAST(:status AS text) = 'PAGO' THEN now() END, updated_at = now()
-                  WHERE reference = :ref AND status <> 'PAGO' AND (CAST(:status AS text) = 'PAGO' OR status = 'PENDENTE')
+                  WHERE reference = :ref AND status NOT IN ('PAGO', 'REEMBOLSADO') AND (CAST(:status AS text) = 'PAGO' OR status = 'PENDENTE')
                   RETURNING reference, company_id, api_client_id
                 )
                 INSERT INTO webhook_deliveries (company_id, payment_ref, event)

@@ -7,7 +7,7 @@ import java.util.UUID;
 
 /** Filtros das listagens. Construir com of(), que valida. companyId null só para o gestor. */
 public record PaymentFilter(UUID companyId, String environment, String status, LocalDate from, LocalDate to, String q, int limit, int offset) {
-    private static final Set<String> STATUSES = Set.of("PENDENTE", "PAGO", "CANCELADO", "EXPIRADO", "FALHA");
+    private static final Set<String> STATUSES = Set.of("PENDENTE", "PAGO", "CANCELADO", "EXPIRADO", "FALHA", "REEMBOLSADO");
 
     public static PaymentFilter of(UUID companyId, String environment, String status, LocalDate from, LocalDate to, String q, int limit, int offset) {
         status = blankToNull(status);

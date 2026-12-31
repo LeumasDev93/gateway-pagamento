@@ -66,8 +66,8 @@ export function Seccao({ title, intro, aside, children, className = "" }: { titl
   );
 }
 
-const DOTS: Record<PaymentStatus, string> = { PAGO: "bg-green-600", PENDENTE: "bg-ouro", FALHA: "bg-red-600", CANCELADO: "bg-slate-500", EXPIRADO: "bg-slate-400" };
-export const LABELS: Record<PaymentStatus, string> = { PAGO: "Pago", PENDENTE: "Pendente", FALHA: "Falhou", CANCELADO: "Cancelado", EXPIRADO: "Expirado" };
+const DOTS: Record<PaymentStatus, string> = { PAGO: "bg-green-600", PENDENTE: "bg-ouro", FALHA: "bg-red-600", CANCELADO: "bg-slate-500", EXPIRADO: "bg-slate-400", REEMBOLSADO: "bg-violet-600" };
+export const LABELS: Record<PaymentStatus, string> = { PAGO: "Pago", PENDENTE: "Pendente", FALHA: "Falhou", CANCELADO: "Cancelado", EXPIRADO: "Expirado", REEMBOLSADO: "Reembolsado" };
 
 export const StatusBadge = ({ status }: { status: PaymentStatus }) => (
   <span className="inline-flex items-center gap-2 font-medium whitespace-nowrap"><i className={`h-2.5 w-2.5 rounded-full ${DOTS[status]}`} />{LABELS[status]}</span>
@@ -115,7 +115,7 @@ export function SummaryCards({ rows, env }: { rows: { status: PaymentStatus; cou
         <p className="mt-4 text-white/85">{all ? <>{paid.count === 1 ? "1 pagamento pago" : `${paid.count} pagamentos pagos`}, de {all} {all === 1 ? "criado" : "criados"}</> : "Ainda sem pagamentos"}</p>
       </div>
       <dl className="grid content-center gap-3 bg-marca-escura p-6 text-[15px] sm:px-8">
-        {(["PAGO", "PENDENTE", "FALHA", "CANCELADO", "EXPIRADO"] as const).map((s) => {
+        {(["PAGO", "PENDENTE", "FALHA", "CANCELADO", "EXPIRADO", "REEMBOLSADO"] as const).map((s) => {
           const { count, total } = get(s);
           return (
             <div key={s} className={`grid grid-cols-[5.5rem_1.75rem_minmax(1.5rem,1fr)_auto] items-center gap-3 ${count ? "" : "text-white/60"}`}>
@@ -149,7 +149,7 @@ export function PaymentFilters({ f, env, companies }: { f: Record<string, string
   );
 }
 
-export function PaymentsTable({ rows, href, showCompany, empty = "Não há pagamentos com estes critérios." }: { rows: Payment[]; href?: string; showCompany?: boolean; empty?: React.ReactNode }) {
+export function PaymentsTable({ rows, href, showCompany, empty = "Não há pagamentos com estes critérios.", action }: { rows: Payment[]; href?: string; showCompany?: boolean; empty?: React.ReactNode; action?: (p: Payment) => React.ReactNode }) {
   if (!rows.length) return <p className="vazio">{empty}</p>;
   const ref = (p: Payment) => (href ? <Link className="ligacao" href={`${href}/${p.reference}`}>{p.merchantRef}</Link> : p.merchantRef);
   return (
@@ -161,12 +161,13 @@ export function PaymentsTable({ rows, href, showCompany, empty = "Não há pagam
             <strong className="text-right whitespace-nowrap tabular-nums">{money(p.amount)}</strong>
             <span className="text-sm text-suave">{showCompany && <span className="block truncate font-medium text-tinta">{p.companyName}</span>}<span className="block truncate">{p.email}</span>{dateTime(p.createdAt)}</span>
             <span className="text-right text-sm"><StatusBadge status={p.status} /></span>
+            {action && <span className="col-span-2">{action(p)}</span>}
           </li>
         ))}
       </ul>
       <div className="hidden overflow-x-auto md:block">
         <table className="tabela">
-          <thead><tr><th>Referência</th><th>{showCompany ? "Empresa e cliente" : "Cliente"}</th><th className="hidden xl:table-cell">Plataforma</th><th>Data</th><th>Estado</th><th className="text-right">Montante</th></tr></thead>
+          <thead><tr><th>Referência</th><th>{showCompany ? "Empresa e cliente" : "Cliente"}</th><th className="hidden xl:table-cell">Plataforma</th><th>Data</th><th>Estado</th><th className="text-right">Montante</th>{action && <th><span className="sr-only">Ações</span></th>}</tr></thead>
           <tbody>
             {rows.map((p) => (
               <tr key={p.reference}>
@@ -180,6 +181,7 @@ export function PaymentsTable({ rows, href, showCompany, empty = "Não há pagam
                 <td className="whitespace-nowrap tabular-nums">{dateTime(p.createdAt)}</td>
                 <td><StatusBadge status={p.status} /></td>
                 <td className="text-right font-bold whitespace-nowrap tabular-nums">{money(p.amount)}</td>
+                {action && <td className="text-right">{action(p)}</td>}
               </tr>
             ))}
           </tbody>

@@ -46,10 +46,11 @@ public class OpenApiConfig {
             | Estado | Significado |
             |---|---|
             | `PENDENTE` | Criado, à espera do cliente |
-            | `PAGO` | Cobrado. É definitivo |
+            | `PAGO` | Cobrado. Só muda se for reembolsado |
             | `CANCELADO` | O cliente desistiu |
             | `FALHA` | O pagamento foi recusado |
             | `EXPIRADO` | O tempo terminou sem resultado |
+            | `REEMBOLSADO` | Estava pago e o valor foi devolvido ao cartão |
 
             Um pagamento `CANCELADO`, `FALHA` ou `EXPIRADO` pode ainda passar a `PAGO`, se o SISP confirmar a cobrança mais tarde.
 
@@ -84,7 +85,7 @@ public class OpenApiConfig {
     private static Operation webhook() {
         var body = new JsonSchema().typesItem("object")
                 .addProperty("id", new JsonSchema().typesItem("string").format("uuid").description("Identificador do aviso"))
-                .addProperty("event", new JsonSchema().typesItem("string").description("pagamento.pago, pagamento.cancelado, pagamento.falha ou pagamento.expirado").example("pagamento.pago"))
+                .addProperty("event", new JsonSchema().typesItem("string").description("pagamento.pago, pagamento.cancelado, pagamento.falha, pagamento.expirado ou pagamento.reembolsado").example("pagamento.pago"))
                 .addProperty("createdAt", new JsonSchema().typesItem("string").format("date-time"))
                 .addProperty("data", new JsonSchema().$ref("#/components/schemas/Pagamento"));
         return new Operation().summary("Aviso enviado ao seu servidor").description(WEBHOOK).operationId("webhook").security(List.of())

@@ -25,8 +25,10 @@ public class CheckoutController {
     private final WebhookService webhooks;
     private final Definicoes definicoes;
     private final JdbcClient db;
+    private final ReembolsoController reembolsos;
 
-    public CheckoutController(PaymentService payments, WebhookService webhooks, Definicoes definicoes, JdbcClient db) {
+    public CheckoutController(PaymentService payments, WebhookService webhooks, Definicoes definicoes, JdbcClient db, ReembolsoController reembolsos) {
+        this.reembolsos = reembolsos;
         this.payments = payments;
         this.webhooks = webhooks;
         this.definicoes = definicoes;
@@ -85,6 +87,7 @@ public class CheckoutController {
     /** Imita a página do SISP para pagamentos de TESTE de empresas sem credenciais. Nunca cobra. */
     @PostMapping(value = "/api/simulador", consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)
     ResponseEntity<String> simulator(@RequestParam Map<String, String> f) {
+        if ("4".equals(f.get("transactionCode"))) return reembolsos.simulator(f);
         String ref = f.getOrDefault("merchantRef", "");
         String session = f.getOrDefault("merchantSession", "");
         UUID reference = db.sql("SELECT reference FROM payments WHERE sisp_ref = :r AND sisp_session = :s AND simulator AND environment = 'teste'")

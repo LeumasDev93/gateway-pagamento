@@ -139,7 +139,7 @@ public class ApiController {
     @ApiResponse(responseCode = "403", description = "X-Client-Id não corresponde ao token", content = @Content(schema = @Schema(implementation = Erro.class)))
     @GetMapping("/pagamentos")
     Lista list(@Parameter(hidden = true) @RequestAttribute ApiClient apiClient, 
-            @Parameter(description = "Filtrar por estado", schema = @Schema(allowableValues = {"PENDENTE", "PAGO", "CANCELADO", "EXPIRADO", "FALHA"})) @RequestParam(required = false) String status,
+            @Parameter(description = "Filtrar por estado", schema = @Schema(allowableValues = {"PENDENTE", "PAGO", "CANCELADO", "EXPIRADO", "FALHA", "REEMBOLSADO"})) @RequestParam(required = false) String status,
             @Parameter(description = "Criados a partir deste dia, inclusive", example = "2027-01-01") @RequestParam(required = false) LocalDate from,
             @Parameter(description = "Criados até este dia, inclusive", example = "2027-01-31") @RequestParam(required = false) LocalDate to,
             @Parameter(description = "Resultados por página, no máximo 100") @RequestParam(defaultValue = "50") int limit,

@@ -16,6 +16,7 @@ export type Payment = {
   email: string;
   createdAt: string;
   paidAt: string | null;
+  refundedAt: string | null;
   companyName: string;
   clientName: string;
 };

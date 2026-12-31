@@ -10,10 +10,11 @@ export const dynamic = "force-dynamic";
 const PASSOS: [string, string][] = [["token", "1. Obter o token"], ["criar", "2. Criar o pagamento"], ["checkout", "3. Enviar o cliente para o checkout"], ["resultado", "4. Receber o resultado"], ["endpoints", "Endpoints"], ["estados", "Estados e erros"]];
 const ESTADOS: [string, string, string][] = [
   ["PENDENTE", "bg-ouro", "Criado, à espera de que o cliente pague."],
-  ["PAGO", "bg-green-600", "Cobrado. É definitivo."],
+  ["PAGO", "bg-green-600", "Cobrado. Só muda se for reembolsado."],
   ["FALHA", "bg-red-600", "O cartão foi recusado ou houve um erro."],
   ["CANCELADO", "bg-slate-500", "O cliente desistiu na página de pagamento."],
   ["EXPIRADO", "bg-slate-400", "Passaram 30 minutos sem pagamento."],
+  ["REEMBOLSADO", "bg-violet-600", "O valor foi devolvido ao cartão do cliente."],
 ];
 
 const H = ({ id, children }: { id: string; children: React.ReactNode }) => <h2 id={id} className="scroll-mt-6 border-t border-linha pt-8 text-2xl font-bold">{children}</h2>;
@@ -123,9 +124,9 @@ function assinaturaValida(cabecalho, corpo, chave) {
 
           <H id="estados">Estados e erros</H>
           <ul className="space-y-2">
-            {ESTADOS.map(([s, cor, d]) => <li key={s} className="grid grid-cols-[7.5rem_minmax(0,1fr)] items-baseline gap-3"><span className="inline-flex items-center gap-2 font-mono text-sm font-semibold"><i className={`h-2.5 w-2.5 rounded-full ${cor}`} />{s}</span><span>{d}</span></li>)}
+            {ESTADOS.map(([s, cor, d]) => <li key={s} className="grid grid-cols-[8.5rem_minmax(0,1fr)] items-baseline gap-3"><span className="inline-flex items-center gap-2 font-mono text-sm font-semibold"><i className={`h-2.5 w-2.5 rounded-full ${cor}`} />{s}</span><span>{d}</span></li>)}
           </ul>
-          <p>Um pagamento cancelado, expirado ou falhado pode ainda passar a <C>PAGO</C>, se o SISP confirmar a cobrança mais tarde.</p>
+          <p>Um pagamento cancelado, expirado ou falhado pode ainda passar a <C>PAGO</C>, se o SISP confirmar a cobrança mais tarde. <C>PAGO</C> só muda para <C>REEMBOLSADO</C>, quando a empresa ou o gestor devolvem o valor no painel; nesse caso recebe o aviso <C>pagamento.reembolsado</C>.</p>
           <p>Os erros vêm como <C>{`{ "error": "mensagem" }`}</C> com o código HTTP correspondente.</p>
         </main>
       </div>

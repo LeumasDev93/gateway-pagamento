@@ -1,6 +1,6 @@
 export type Environment = "teste" | "producao";
-export type PaymentStatus = "PENDENTE" | "PAGO" | "CANCELADO" | "EXPIRADO" | "FALHA";
-export const STATUSES: PaymentStatus[] = ["PENDENTE", "PAGO", "CANCELADO", "EXPIRADO", "FALHA"];
+export type PaymentStatus = "PENDENTE" | "PAGO" | "CANCELADO" | "EXPIRADO" | "FALHA" | "REEMBOLSADO";
+export const STATUSES: PaymentStatus[] = ["PENDENTE", "PAGO", "CANCELADO", "EXPIRADO", "FALHA", "REEMBOLSADO"];
 
 export const isUuid = (v: string) => /^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(v);
 export const envLabel = (e: string) => (e === "producao" ? "Produção" : "Teste");

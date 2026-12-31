@@ -12,8 +12,8 @@ public record Payment(
         BigDecimal amount, String currency, String description, String merchantRef, String merchantSession,
         String sessionHash, String sispRef, String sispSession,
         String email, String billAddrCountry, String billAddrCity, String billAddrLine1, String billAddrPostCode, String phoneCode, String phoneNumber,
-        String message, String sispTransactionId, String messageId, String panMasked, String resultTimestamp,
-        OffsetDateTime paidAt, OffsetDateTime expiresAt, OffsetDateTime createdAt,
+        String message, String sispTransactionId, String clearingPeriod, String messageId, String panMasked, String resultTimestamp,
+        OffsetDateTime paidAt, OffsetDateTime refundedAt, OffsetDateTime expiresAt, OffsetDateTime createdAt,
         String companyName, boolean companyActive, String clientName) {
 
     static String instant(OffsetDateTime v) {
@@ -24,7 +24,7 @@ public record Payment(
     @Schema(name = "Pagamento")
     public record Public(
             @Schema(description = "Referência do gateway", example = "3bd7c1f0-6a52-4c0e-9d1f-2f6b8f0c9a11") UUID reference,
-            @Schema(description = "Estado atual. PAGO é definitivo", allowableValues = {"PENDENTE", "PAGO", "CANCELADO", "EXPIRADO", "FALHA"}, example = "PAGO") String status,
+            @Schema(description = "Estado atual. PAGO só muda para REEMBOLSADO", allowableValues = {"PENDENTE", "PAGO", "CANCELADO", "EXPIRADO", "FALHA", "REEMBOLSADO"}, example = "PAGO") String status,
             @Schema(description = "Explicação do estado", nullable = true, example = "Pagamento processado com sucesso") String message,
             @Schema(example = "1500.00") BigDecimal amount,
             @Schema(example = "CVE") String currency,
@@ -36,21 +36,22 @@ public record Payment(
             @Schema(description = "Número da transação no SISP", nullable = true, example = "37212913") String sispTransactionId,
             @Schema(description = "Data em UTC", format = "date-time", example = "2027-01-15T10:30:00Z") String createdAt,
             @Schema(description = "Data em UTC", format = "date-time", nullable = true, example = "2027-01-15T10:32:10Z") String paidAt,
+            @Schema(description = "Data do reembolso, em UTC", format = "date-time", nullable = true, example = "2027-01-16T09:00:00Z") String refundedAt,
             @Schema(description = "Data do resultado, usada na assinatura do retorno", nullable = true, example = "2027-01-15T10:32:10Z") String timestamp) {}
 
     public Public toPublic() {
         return new Public(reference, status, message, amount, currency, description, merchantRef, merchantSession, environment, panMasked,
-                sispTransactionId, instant(createdAt), instant(paidAt), resultTimestamp);
+                sispTransactionId, instant(createdAt), instant(paidAt), instant(refundedAt), resultTimestamp);
     }
 
     /** O que aparece nos painéis. */
     public record Painel(UUID reference, String status, String message, BigDecimal amount, String currency, String description, String merchantRef,
             String environment, boolean simulator, String sispRef, String sispTransactionId, String panMasked, String email,
-            Instant createdAt, Instant paidAt, String companyName, String clientName) {}
+            Instant createdAt, Instant paidAt, Instant refundedAt, String companyName, String clientName) {}
 
     public Painel toPainel() {
         return new Painel(reference, status, message, amount, currency, description, merchantRef, environment, simulator, sispRef, sispTransactionId,
-                panMasked, email, createdAt.toInstant(), paidAt == null ? null : paidAt.toInstant(), companyName, clientName);
+                panMasked, email, createdAt.toInstant(), paidAt == null ? null : paidAt.toInstant(), refundedAt == null ? null : refundedAt.toInstant(), companyName, clientName);
     }
 
     /** Montante como o SISP o espera: sem casas decimais quando é inteiro. */
