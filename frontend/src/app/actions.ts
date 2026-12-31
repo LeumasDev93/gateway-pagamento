@@ -27,6 +27,22 @@ export async function changePassword(_: ActionState, d: FormData): Promise<Actio
   return enter("/conta/senha", { atual: d.get("atual"), nova: d.get("nova") });
 }
 
+/** Mudança de palavra-passe no perfil: fica na página e mostra o resultado. */
+export async function changePasswordPerfil(_: ActionState, d: FormData): Promise<ActionState> {
+  if (d.get("nova") !== d.get("repetir")) return { error: "As palavras-passe novas não coincidem." };
+  let res: Response;
+  try {
+    res = await call("/conta/senha", "POST", { atual: d.get("atual"), nova: d.get("nova") });
+  } catch {
+    return { error: "O servidor não está disponível. Tente de novo." };
+  }
+  if (res.status === 401) redirect("/entrar");
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) return { error: data.error ?? "Não foi possível mudar a palavra-passe." };
+  await setSession(data.token);
+  return { ok: "Palavra-passe alterada. A sessão continua aberta." };
+}
+
 export async function logout() {
   await call("/conta/sair", "POST").catch(() => null);
   await clearSession();

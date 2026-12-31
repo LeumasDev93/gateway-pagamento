@@ -16,6 +16,7 @@ export function ActionForm({
   large,
   pendingLabel = "A guardar…",
   confirm,
+  resetOnOk,
   className = "space-y-4",
 }: {
   action: (prev: ActionState, data: FormData) => Promise<ActionState>;
@@ -26,13 +27,15 @@ export function ActionForm({
   large?: boolean;
   pendingLabel?: string;
   confirm?: string;
+  /** Limpa os campos depois de guardar, por exemplo palavras-passe. */
+  resetOnOk?: boolean;
   className?: string;
 }) {
   const [state, run, pending] = useActionState(action, null);
   const form = useRef<HTMLFormElement>(null);
   useEffect(() => {
-    if (state?.secrets) form.current?.reset();
-  }, [state]);
+    if (state?.secrets || (resetOnOk && state?.ok)) form.current?.reset();
+  }, [state, resetOnOk]);
 
   const feedback = (
     <>

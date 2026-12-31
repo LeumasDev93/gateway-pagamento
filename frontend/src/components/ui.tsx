@@ -1,37 +1,31 @@
 import Link from "next/link";
-import { logout } from "@/app/actions";
+import { Conta } from "./Conta";
 import { Marca } from "./Marca";
 import { NavLinks } from "./NavLinks";
 import type { User } from "@/lib/auth";
+import { PAPEL } from "@/lib/menu";
 import type { Payment } from "@/lib/types";
 import { amount, dateTime, envLabel, money, STATUSES, type Environment, type PaymentStatus } from "@/lib/util";
 
 export function Shell({ user, title, links, children }: { user: User; title: string; links: [string, string][]; children: React.ReactNode }) {
+  const conta = { nome: user.name, email: user.email, papel: PAPEL[user.role], empresa: user.companyName };
   return (
-    <div className="lg:grid lg:min-h-dvh lg:grid-cols-[15.5rem_minmax(0,1fr)]">
-      <header className="escuro bg-marca-escura text-white print:hidden lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:py-6">
-        <div className="flex items-center gap-3 px-4 pt-3 lg:px-6 lg:pt-0">
+    <div className="lg:grid lg:min-h-dvh lg:grid-cols-[16.5rem_minmax(0,1fr)]">
+      <header className="relative z-20 border-b border-linha bg-white print:hidden lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:border-r lg:border-b-0 lg:py-5">
+        <div className="flex items-center gap-3 px-4 pt-3 lg:px-5 lg:pt-0 lg:pb-5">
           <Marca className="h-9 w-9 shrink-0" />
           <strong className="min-w-0 flex-1 truncate text-lg leading-tight lg:break-words lg:whitespace-normal" title={title}>{title}</strong>
-          <form action={logout} className="lg:hidden"><button className="-mr-2 cursor-pointer rounded-md px-3 py-2 text-sm font-semibold hover:bg-white/10">Sair</button></form>
+          <div className="lg:hidden"><Conta {...conta} compacto /></div>
         </div>
         {/* No telemóvel o menu desliza para o lado: a sombra à direita mostra que há mais */}
-        <div className="relative lg:mt-6 lg:flex-1">
+        <div className="relative lg:flex-1 lg:overflow-y-auto">
+          <p className="hidden px-6 pb-2 text-xs font-bold tracking-wide text-suave uppercase lg:block">Menu</p>
           <nav aria-label="Menu" className="flex gap-1 overflow-x-auto px-3 py-3 pr-10 [scrollbar-width:none] lg:flex-col lg:overflow-visible lg:py-0 lg:pr-3"><NavLinks links={links} /></nav>
-          <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-linear-to-l from-marca-escura to-transparent lg:hidden" />
+          <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-linear-to-l from-white to-transparent lg:hidden" />
         </div>
-        <div className="hidden items-center justify-between gap-3 border-t border-white/15 px-6 pt-4 text-sm lg:flex">
-          <span className="min-w-0">
-            <span className="block truncate font-semibold" title={user.email}>{user.name}</span>
-            {!user.sso && <Link href="/senha" className="text-white/80 underline decoration-white/40 underline-offset-2 hover:text-white">Mudar palavra-passe</Link>}
-          </span>
-          <form action={logout}><button className="-mr-2 cursor-pointer rounded-md px-3 py-2 font-semibold hover:bg-white/10">Sair</button></form>
-        </div>
+        <div className="hidden px-3 pt-4 lg:block"><Conta {...conta} /></div>
       </header>
-      <main className="painel w-full min-w-0 space-y-6 bg-fundo px-4 py-7 sm:px-8 lg:py-9 2xl:px-12">
-        {children}
-        {!user.sso && <p className="border-t border-linha pt-5 text-sm text-suave lg:hidden">Sessão de {user.name}. <Link href="/senha" className="ligacao">Mudar palavra-passe</Link></p>}
-      </main>
+      <main className="painel w-full min-w-0 space-y-6 bg-fundo px-4 py-7 sm:px-8 lg:py-9 2xl:px-12">{children}</main>
     </div>
   );
 }

@@ -11,7 +11,7 @@ export default async function Page() {
   const clients = await get<Cliente[]>("/empresa/admin/integracoes");
   return (
     <>
-      <Topo title="Integração"><a className="btn-sec" href="/docs">Documentação da API</a></Topo>
+      <Topo title="Integração"><a className="btn-sec" href="/docs" target="_blank" rel="noopener">Documentação da API<span aria-hidden="true">&nbsp;↗</span></a></Topo>
       <p className="max-w-2xl text-suave">Cada site ou aplicação que recebe pagamentos tem as suas próprias chaves. Use as de teste até estar tudo a funcionar.</p>
       {!clients.length && <p className="vazio">Ainda não ligou nenhuma plataforma. Crie as primeiras chaves abaixo.</p>}
       {clients.map((c) => <Integracao key={c.id} c={c} update={updateClient.bind(null, c.id)} rotate={rotateSecret.bind(null, c.id)} toggle={toggleClient.bind(null, c.id, !c.active)} remove={deleteClient.bind(null, c.id)} />)}

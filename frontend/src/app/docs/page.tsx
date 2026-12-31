@@ -25,11 +25,11 @@ export default async function Docs() {
   const base = url ?? "https://ENDERECO-DA-API";
   return (
     <>
-      <header className="escuro bg-marca-escura text-white">
+      <header className="border-b border-linha bg-white">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 sm:px-8">
           <Marca className="h-9 w-9 shrink-0" />
           <strong className="min-w-0 flex-1 truncate text-lg">Gateway SISP</strong>
-          <Link href={user ? "/" : "/entrar"} className="rounded-md px-3 py-2 text-sm font-semibold hover:bg-white/10">{user ? <><span aria-hidden="true">← </span>Voltar ao painel</> : "Entrar"}</Link>
+          <Link href={user ? "/" : "/entrar"} className="btn-sec">{user ? "Ir para o painel" : "Entrar"}</Link>
         </div>
       </header>
       <div className="mx-auto grid max-w-6xl gap-x-12 px-4 py-8 sm:px-8 lg:grid-cols-[13rem_minmax(0,1fr)] lg:py-12">
