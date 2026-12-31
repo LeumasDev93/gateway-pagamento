@@ -119,7 +119,9 @@ public class Monitor360 {
     private void ciclo(boolean agora) {
         try {
             var p = definicoes.portal();
-            canal(App.API, p.portalUrl(), p.portalAppApi(), p.chaveApiEnc(), agora);
+            // Sem aplicação própria, a API usa a dos painéis: uma só aplicação no portal, como nos outros sistemas
+            boolean propria = p.portalAppApi() != null;
+            canal(App.API, p.portalUrl(), propria ? p.portalAppApi() : p.portalAppPainel(), propria ? p.chaveApiEnc() : p.chavePainelEnc(), agora);
             canal(App.PAINEIS, p.portalUrl(), p.portalAppPainel(), p.chavePainelEnc(), agora);
         } catch (Exception e) {
             log.debug("Portal 360: {}", e.toString());

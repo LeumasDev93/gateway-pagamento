@@ -25,6 +25,7 @@ public class ManutencaoInterceptor implements HandlerInterceptor {
     /** O resultado de um pagamento já feito, a saúde e o gestor nunca param. */
     private static boolean isento(String path) {
         if (path.startsWith("/webhook/sisp/pagamentos/retorno/") || path.startsWith("/actuator")) return true;
+        if (path.startsWith("/swagger") || path.startsWith("/openapi")) return true; // documentação pública
         return path.startsWith("/interno/") && !path.startsWith("/interno/empresa/") && !path.startsWith("/interno/recibo/");
     }
 

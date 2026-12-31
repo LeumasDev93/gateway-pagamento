@@ -20,6 +20,8 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/interno/gestor")
 public class GestorController {
+    private final Integracoes integracoes;
+    private final CredenciaisSisp sispConfigs;
     private final JdbcClient db;
     private final Contas contas;
     private final Cripto cripto;
@@ -27,7 +29,9 @@ public class GestorController {
     private final Definicoes definicoes;
     private final UrlGuard urls;
 
-    public GestorController(JdbcClient db, Contas contas, Cripto cripto, Movimentos movimentos, Definicoes definicoes, UrlGuard urls) {
+    public GestorController(JdbcClient db, Contas contas, Cripto cripto, Movimentos movimentos, Definicoes definicoes, UrlGuard urls, CredenciaisSisp sispConfigs, Integracoes integracoes) {
+        this.integracoes = integracoes;
+        this.sispConfigs = sispConfigs;
         this.db = db;
         this.contas = contas;
         this.cripto = cripto;
@@ -46,7 +50,7 @@ public class GestorController {
             @NotNull(message = "obrigatório") @Pattern(regexp = EMAIL, message = "inválido") @Size(max = 200) String adminEmail) {}
 
     public record Sisp(@NotNull(message = "obrigatório") @Pattern(regexp = "\\d{1,20}", message = "só pode ter algarismos") String posId, @Size(max = 200) String posAutCode,
-            @Size(max = 30) String merchantId, @Size(max = 300) String initUrl) {}
+            @Size(max = 30) String merchantId, @Size(max = 300) String initUrl, @Size(max = 2) String language) {}
 
     public record Estado(boolean active) {}
 
@@ -54,13 +58,13 @@ public class GestorController {
 
     public record Dados(UUID id, String name, String nif, String email, String phone, String website, boolean active) {}
 
-    public record SispVista(String environment, String posId, String merchantId, String initUrl) {}
+    public record SispVista(String environment, String posId, String merchantId, String initUrl, String language) {}
 
     record AcaoRow(String name, String action, String detail, OffsetDateTime createdAt) {}
 
     public record Acao(String name, String action, String detail, Instant createdAt) {}
 
-    public record Detalhe(Dados company, List<SispVista> sisp, List<Contas.Utilizador> users, List<Acao> log) {}
+    public record Detalhe(Dados company, List<SispVista> sisp, List<EmpresaController.Integracao> clients, List<Contas.Utilizador> users, List<Acao> log) {}
 
     private static String clean(String v) {
         return v == null || v.isBlank() ? null : v.strip();
@@ -108,10 +112,10 @@ public class GestorController {
     @GetMapping("/empresas/{id}")
     Detalhe company(@PathVariable UUID id) {
         Dados c = db.sql("SELECT * FROM companies WHERE id = :id").param("id", id).query(Dados.class).optional().orElseThrow(() -> new GatewayException(404, "Empresa não encontrada."));
-        var sisp = db.sql("SELECT environment, pos_id, merchant_id, init_url FROM sisp_configs WHERE company_id = :id").param("id", id).query(SispVista.class).list();
+        var sisp = db.sql("SELECT environment, pos_id, merchant_id, init_url, language FROM sisp_configs WHERE company_id = :id").param("id", id).query(SispVista.class).list();
         var log = db.sql("SELECT u.name, l.action, l.detail, l.created_at FROM audit_log l LEFT JOIN users u ON u.id = l.user_id WHERE l.company_id = :id ORDER BY l.created_at DESC LIMIT 20")
                 .param("id", id).query(AcaoRow.class).list().stream().map(a -> new Acao(a.name(), a.action(), a.detail(), a.createdAt().toInstant())).toList();
-        return new Detalhe(c, sisp, contas.list(id), log);
+        return new Detalhe(c, sisp, integracoes.list(id), contas.list(id), log);
     }
 
     private static void found(int rows) {
@@ -135,33 +139,20 @@ public class GestorController {
 
     @PutMapping("/empresas/{id}/sisp/{environment}")
     Resultado sisp(@RequestAttribute PainelUser painelUser, @PathVariable UUID id, @PathVariable String environment, @Valid @RequestBody Sisp body) {
-        if (!Set.of("teste", "producao").contains(environment)) throw new GatewayException(400, "Ambiente inválido.");
-        String url = clean(body.initUrl());
-        if (url != null) checkVinti4(url);
-        String code = clean(body.posAutCode());
-        String current = db.sql("SELECT pos_aut_code_enc FROM sisp_configs WHERE company_id = :c AND environment = :e").param("c", id).param("e", environment)
-                .query(String.class).optional().orElse(null);
-        if (code == null && current == null) throw new GatewayException(400, "Indique o código de autorização (posAutCode).");
-        found(db.sql("SELECT count(*) FROM companies WHERE id = :id").param("id", id).query(Integer.class).single());
-        db.sql("""
-                INSERT INTO sisp_configs (company_id, environment, pos_id, pos_aut_code_enc, merchant_id, init_url) VALUES (:c, :e, :pos, :code, :mid, :url)
-                ON CONFLICT (company_id, environment) DO UPDATE SET pos_id = EXCLUDED.pos_id, pos_aut_code_enc = EXCLUDED.pos_aut_code_enc,
-                  merchant_id = EXCLUDED.merchant_id, init_url = EXCLUDED.init_url, updated_at = now()""")
-                .param("c", id).param("e", environment).param("pos", body.posId()).param("code", code == null ? current : cripto.encrypt(code))
-                .param("mid", clean(body.merchantId())).param("url", url).update();
-        contas.audit(painelUser.id(), id, "sisp.configurado", environment + ", POS " + body.posId() + (code == null ? "" : ", código alterado"));
+        sispConfigs.save(painelUser.id(), id, environment, body.posId(), body.posAutCode(), body.merchantId(), body.initUrl(), body.language());
         return Resultado.of("Credenciais guardadas.");
     }
 
-    /** O formulário leva dados do cliente: só pode ir para a Vinti4. */
-    private static void checkVinti4(String url) {
-        try {
-            URI u = URI.create(url);
-            if ("https".equals(u.getScheme()) && u.getUserInfo() == null && u.getHost() != null && u.getHost().matches("(.+\\.)?vinti4(net)?\\.cv")) return;
-        } catch (IllegalArgumentException ignored) {
-            // tratado abaixo
-        }
-        throw new GatewayException(400, "O endereço tem de ser https e do domínio vinti4net.cv ou vinti4.cv.");
+    /** O gestor cria as chaves de API de uma empresa, por exemplo para testar um pagamento. */
+    @PostMapping("/empresas/{id}/integracoes")
+    Resultado createClient(@RequestAttribute PainelUser painelUser, @PathVariable UUID id, @Valid @RequestBody EmpresaController.NovaIntegracao body) {
+        found(db.sql("SELECT count(*) FROM companies WHERE id = :id").param("id", id).query(Integer.class).single());
+        return integracoes.create(painelUser.id(), id, body);
+    }
+
+    @PostMapping("/empresas/{id}/integracoes/{clientId}/segredo")
+    Resultado rotateClient(@RequestAttribute PainelUser painelUser, @PathVariable UUID id, @PathVariable UUID clientId) {
+        return integracoes.rotate(painelUser.id(), id, clientId);
     }
 
     @PostMapping("/empresas/{id}/utilizadores/{userId}/senha")

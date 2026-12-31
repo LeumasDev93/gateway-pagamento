@@ -26,6 +26,8 @@ services:
       - DATABASE_URL=postgres://gateway:${SERVICE_PASSWORD_BASEDADOS:?}@gatewaydb:5432/gateway
       - ENCRYPTION_KEY=${SERVICE_REALBASE64_32_CIFRA:?}
       - PAINEL_KEY=${SERVICE_PASSWORD_64_PAINEL:?}
+      - PORTAL_URL=${PORTAL_URL:-}
+      - PORTAL_APP_ID=${PORTAL_APP_ID:-}
 
   gatewaypainel:
     build: ./frontend

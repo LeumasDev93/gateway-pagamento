@@ -42,6 +42,20 @@ $b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create
 
 O Swagger fica em `https://api-pagamentos.exemplo.cv/swagger`. É público, para as empresas poderem integrar.
 
+> Basta **uma** aplicação no portal: com o campo da API em branco em **Definições → Portal 360**, os painéis e a API usam o mesmo código e a mesma chave.
+> Registar a API como segunda aplicação é opcional, para ver os pedidos de cada lado em separado.
+
+### Entrar pelo Portal 360 sem criar utilizador
+
+Opcional. Com estas duas variáveis na API, o ecrã de entrada mostra logo **Entrar com o Portal 360** e a primeira entrada cria a conta de gestor:
+
+| Variável | Valor |
+| --- | --- |
+| `PORTAL_URL` | endereço do Portal 360, com `https://` e sem caminho |
+| `PORTAL_APP_ID` | código da aplicação dos painéis registada no portal |
+
+Depois de a ligação ser guardada em **Definições → Portal 360**, vale a guardada.
+
 ### Criar o primeiro gestor
 
 No recurso da API, separador **Terminal**:

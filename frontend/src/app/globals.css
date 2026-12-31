@@ -6,25 +6,32 @@
   --color-tinta: #14212b;
   --color-marca: #0b5c73;
   --color-marca-escura: #084557;
-  --color-fundo: #f4f6f8;
-  --color-linha: #dde3e8;
+  --color-ouro: #f3a712;
+  --color-fundo: #eff4f4;
+  --color-linha: #d3dcdf;
   --color-suave: #55656f;
 }
 
-body { background: var(--color-fundo); color: var(--color-tinta); }
+body { background: #fff; color: var(--color-tinta); }
+
+.painel h1 { font-size: clamp(1.875rem, 4vw, 2.5rem); line-height: 1.05; font-weight: 800; font-stretch: 112%; }
+.painel h2 { font-size: 1.25rem; font-weight: 700; }
 
 @layer components {
-  .card { @apply rounded-xl border border-linha bg-white p-5; }
-  .btn { @apply inline-flex cursor-pointer items-center justify-center rounded-lg bg-marca px-4 py-2 text-sm font-medium text-white hover:bg-marca-escura disabled:opacity-60; }
-  .btn-sec { @apply inline-flex cursor-pointer items-center justify-center rounded-lg border border-linha bg-white px-3 py-1.5 text-sm hover:bg-fundo disabled:opacity-60; }
-  .campo { @apply mt-1 block w-full rounded-lg border border-linha bg-white px-3 py-2 text-sm; }
+  .card { @apply rounded-xl border border-linha bg-white p-5 sm:p-6; }
+  .btn { @apply focus-visible:outline-3 outline-offset-2 focus-visible:outline-marca inline-flex cursor-pointer items-center justify-center rounded-lg bg-marca px-4 py-2 text-sm font-medium text-white hover:bg-marca-escura disabled:opacity-60; }
+  .btn-sec { @apply font-semibold text-marca focus-visible:outline-3 focus-visible:outline-marca inline-flex cursor-pointer items-center justify-center rounded-lg border border-linha bg-white px-3 py-1.5 text-sm hover:bg-fundo disabled:opacity-60; }
+  .campo { @apply mt-1.5 block h-[42px] w-full rounded-lg border border-[#8a99a3] bg-white px-3 text-base outline-none focus:border-marca focus:ring-3 focus:ring-marca/25 sm:text-[15px]; }
   /* Versões grandes para a entrada: 16px evita o zoom do iPhone */
   .campo-g { @apply mt-1.5 block h-12 w-full rounded-lg border border-[#8a99a3] bg-white px-3.5 text-base outline-none focus:border-marca focus:ring-3 focus:ring-marca/25; }
   .btn-g { @apply inline-flex h-12 w-full cursor-pointer items-center justify-center rounded-lg bg-marca px-4 text-base font-semibold text-white outline-offset-2 hover:bg-marca-escura focus-visible:outline-3 focus-visible:outline-marca disabled:opacity-60; }
   .rotulo { @apply block text-sm font-medium; }
-  .tabela { @apply w-full text-left text-sm; }
+  .tabela { @apply w-full border-t-2 border-tinta text-left text-[15px]; }
   .tabela th { @apply border-b border-linha px-3 py-2 font-medium text-suave whitespace-nowrap; }
-  .tabela td { @apply border-b border-linha px-3 py-2.5; }
+  .tabela td { @apply border-b border-linha px-3 py-3.5; }
+  .tabela th:first-child, .tabela td:first-child { @apply pl-0; }
+  .tabela th:last-child, .tabela td:last-child { @apply pr-0; }
+  .tabela tbody tr:hover { @apply bg-fundo; }
   .ligacao { @apply font-medium text-marca underline-offset-2 hover:underline; }
   .codigo { @apply overflow-x-auto rounded-lg bg-tinta p-4 font-mono text-xs leading-relaxed text-white; }
 }

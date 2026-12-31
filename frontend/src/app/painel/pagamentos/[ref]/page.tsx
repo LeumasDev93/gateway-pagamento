@@ -1,6 +1,7 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/ActionForm";
-import { StatusBadge } from "@/components/ui";
+import { Ponto, StatusBadge, Topo } from "@/components/ui";
 import { requireCompany } from "@/lib/auth";
 import { get } from "@/lib/backend";
 import type { Payment } from "@/lib/types";
@@ -20,7 +21,6 @@ export default async function Page({ params }: { params: Promise<{ ref: string }
     webhooks: { id: string; event: string; status: string; attempts: number; lastError: string | null; createdAt: string }[];
   }>(`/empresa/pagamentos/${ref}`);
   const details: [string, React.ReactNode][] = [
-    ["Mensagem", p.message],
     ["Ambiente", envLabel(p.environment) + (p.simulator ? " (simulador)" : "")],
     ["Referência do gateway", p.reference],
     ["Referência SISP", p.sispRef],
@@ -35,15 +35,23 @@ export default async function Page({ params }: { params: Promise<{ ref: string }
   ];
   return (
     <>
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-semibold">{p.merchantRef}</h1><StatusBadge status={p.status} />
-        <span className="text-xl tabular-nums">{money(p.amount)}</span>
-        {p.status === "PAGO" && <a className="btn-sec ml-auto" href={`/pagamento/recibo/${p.reference}`}>Ver recibo</a>}
-        {p.status === "PAGO" && user.role === "ADMIN" && (
-          <ActionForm action={refundPayment.bind(null, p.reference)} submit="Reembolsar" pendingLabel="A abrir…" confirm={CONFIRM} secondary className="" />
+      <p><Link className="ligacao" href={`/painel/pagamentos?ambiente=${p.environment}`}>← Movimentos</Link></p>
+      <Topo title={p.merchantRef}>
+        {p.status === "PAGO" && (
+          <div className="flex flex-wrap items-start gap-3">
+            <a className="btn-sec" href={`/pagamento/recibo/${p.reference}`}>Ver recibo</a>
+            {user.role === "ADMIN" && <ActionForm action={refundPayment.bind(null, p.reference)} submit="Reembolsar" pendingLabel="A abrir…" confirm={CONFIRM} secondary className="" />}
+          </div>
         )}
-      </div>
-      <dl className="card grid gap-4 text-sm sm:grid-cols-2">{details.map(([k, v]) => <div key={k}><dt className="text-suave">{k}</dt><dd className="break-words">{v || "—"}</dd></div>)}</dl>
+      </Topo>
+      <section className="grid overflow-hidden rounded-xl bg-marca text-white sm:grid-cols-[minmax(0,1fr)_auto]">
+        <div className="p-6 sm:p-8">
+          <p className="text-[clamp(2.25rem,5.2vw,3.75rem)] leading-none font-extrabold tabular-nums">{money(p.amount)}</p>
+          <p className="mt-4 text-white/85">{p.message || "À espera do pagamento do cliente."}</p>
+        </div>
+        <div className="flex items-center bg-marca-escura px-6 py-4 text-lg sm:px-10"><StatusBadge status={p.status} /></div>
+      </section>
+      <dl className="grid gap-x-8 gap-y-5 sm:grid-cols-2 xl:grid-cols-3">{details.map(([k, v]) => <div key={k}><dt className="text-sm text-suave">{k}</dt><dd className="font-medium break-words">{v || "—"}</dd></div>)}</dl>
       {refunds.length > 0 && (
         <section className="card">
           <h2 className="mb-3 text-lg font-semibold">Reembolsos</h2>
@@ -57,10 +65,10 @@ export default async function Page({ params }: { params: Promise<{ ref: string }
       <section className="card">
         <h2 className="mb-3 text-lg font-semibold">Avisos enviados à sua plataforma</h2>
         {!hooks.length && <p className="text-sm text-suave">Nenhum aviso para este pagamento.</p>}
-        <ul className="divide-y divide-linha text-sm">
+        <ul className="divide-y divide-linha text-[15px]">
           {hooks.map((h) => (
-            <li key={h.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-              <span>{dateTime(h.createdAt)} · {h.event} · {h.status === "ENTREGUE" ? "Entregue" : h.status === "FALHOU" ? "Falhou" : "Em espera"} · {h.attempts} tentativa(s){h.lastError && ` · ${h.lastError}`}</span>
+            <li key={h.id} className="flex flex-wrap items-center justify-between gap-3 py-3.5">
+              <span className="min-w-0"><Ponto ok={h.status === "ENTREGUE"}>{h.status === "ENTREGUE" ? "Entregue" : h.status === "FALHOU" ? "Falhou" : "Em espera"}</Ponto> · {h.event}<br /><span className="break-words text-suave">{dateTime(h.createdAt)} · {h.attempts === 1 ? "1 tentativa" : `${h.attempts} tentativas`}{h.lastError && ` · ${h.lastError}`}</span></span>
               {h.status !== "ENTREGUE" && user.role === "ADMIN" && <ActionForm action={resendWebhook.bind(null, h.id)} submit="Reenviar" secondary />}
             </li>
           ))}

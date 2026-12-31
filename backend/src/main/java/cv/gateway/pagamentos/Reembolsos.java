@@ -113,7 +113,7 @@ public class Reembolsos {
         f.put("currency", "132");
         f.put("is3DSec", "1");
         f.put("urlMerchantResponse", definicoes.requirePublicUrl() + "/webhook/sisp/pagamentos/retorno/" + reference + "/reembolso");
-        f.put("languageMessages", "pt");
+        f.put("languageMessages", config.language());
         f.put("timeStamp", timeStamp);
         f.put("fingerprintversion", "1");
         f.put("entityCode", "");
