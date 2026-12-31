@@ -31,9 +31,9 @@ body { background: #fff; color: var(--color-tinta); }
   .btn-perigo { @apply inline-flex min-h-10 cursor-pointer items-center justify-center rounded-lg border border-red-300 bg-white px-3.5 py-2 text-sm font-semibold whitespace-nowrap text-red-800 hover:border-red-700 hover:bg-red-50 disabled:cursor-default disabled:opacity-60; }
   .campo { @apply mt-1.5 block h-[42px] w-full rounded-lg border border-[#8a99a3] bg-white px-3 text-base outline-none placeholder:text-[#7b8a93] focus:border-marca focus:ring-3 focus:ring-marca/25 sm:text-[15px]; }
   /* Versões grandes para a entrada: 16px evita o zoom do iPhone */
-  .campo-g { @apply mt-1.5 block h-12 w-full rounded-lg border border-[#8a99a3] bg-white px-3.5 text-base outline-none focus:border-marca focus:ring-3 focus:ring-marca/25; }
-  .btn-g { @apply inline-flex h-12 w-full cursor-pointer items-center justify-center rounded-lg bg-marca px-4 text-base font-semibold text-white hover:bg-marca-escura disabled:cursor-default disabled:opacity-60; }
-  .btn-g-sec { @apply inline-flex h-12 w-full cursor-pointer items-center justify-center rounded-lg border border-marca bg-white px-4 text-base font-semibold text-marca hover:bg-fundo; }
+  .campo-g { @apply mt-1.5 block h-12 w-full rounded-xl border border-[#8a99a3] bg-white px-3.5 text-base outline-none placeholder:text-[#7b8a93] focus:border-marca focus:ring-3 focus:ring-marca/25; }
+  .btn-g { @apply inline-flex h-12 w-full cursor-pointer items-center justify-center rounded-xl bg-marca px-4 text-base font-semibold text-white hover:bg-marca-escura disabled:cursor-default disabled:opacity-60; }
+  .btn-g-sec { @apply inline-flex h-12 w-full cursor-pointer items-center justify-center rounded-xl border border-marca bg-white px-4 text-base font-semibold text-marca hover:bg-fundo; }
   .rotulo { @apply block text-sm font-medium; }
   .ajuda { @apply mt-1.5 block text-[13px] leading-snug font-normal text-suave; }
   .tabela { @apply w-full border-t-2 border-tinta text-left text-[15px]; }
