@@ -37,6 +37,11 @@ O comando mostra uma palavra-passe provisória. Depois de entrar, definir em **D
 
 Em teste, uma empresa sem credenciais SISP usa o simulador. Em produção não há simulador.
 
+## Documentação da API
+
+Swagger em `/swagger` no backend (OpenAPI em `/openapi`), só com a API das empresas. O guia com exemplos está em `/docs`, nos painéis.
+Os textos estão nas anotações do `ApiController` e em `OpenApiConfig`.
+
 ## Testes
 
 `mvn test` na pasta `backend/`: fluxo completo por HTTP com PostgreSQL real, assinaturas SISP e isolamento entre empresas.
