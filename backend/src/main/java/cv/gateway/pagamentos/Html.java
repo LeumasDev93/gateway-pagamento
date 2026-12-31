@@ -31,6 +31,7 @@ public final class Html {
             .topo{background:#0b5c73;color:#fff;padding:26px 28px 28px;position:relative;overflow:hidden}
             .topo:after{content:"";position:absolute;right:-70px;top:-90px;width:230px;height:230px;border-radius:50%;background:#0f6c86}
             .topo>*{position:relative;z-index:1}
+            .logo{display:block;width:56px;height:56px;object-fit:contain;background:#fff;border-radius:14px;padding:6px;margin:0 0 16px}
             .rotulo{font-size:14px;color:rgba(255,255,255,.85);margin:0 0 4px}
             .empresa{font-size:19px;font-weight:700;line-height:1.25;margin:0;overflow-wrap:anywhere}
             .valor{font-size:44px;font-weight:800;line-height:1;margin:22px 0 0;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -76,7 +77,13 @@ public final class Html {
 
     /** Cabeçalho com a quem se paga e quanto. */
     static String topo(String company, String amount) {
-        return "<div class=\"topo\">" + (company == null ? "" : "<p class=\"rotulo\">Pagamento a</p><p class=\"empresa\">" + esc(company) + "</p>")
+        return topo(company, amount, null);
+    }
+
+    /** Com o logótipo da empresa por cima do nome. Se a empresa não tiver logótipo, a imagem tira-se a si própria. */
+    static String topo(String company, String amount, String logo) {
+        return "<div class=\"topo\">" + (logo == null ? "" : "<img class=\"logo\" src=\"" + esc(logo) + "\" alt=\"\" onerror=\"this.remove()\">")
+                + (company == null ? "" : "<p class=\"rotulo\">Pagamento a</p><p class=\"empresa\">" + esc(company) + "</p>")
                 + "<p class=\"valor\">" + esc(valor(amount)) + " <small>CVE</small></p></div>";
     }
 

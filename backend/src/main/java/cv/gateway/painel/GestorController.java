@@ -26,11 +26,13 @@ public class GestorController {
     private final Contas contas;
     private final Cripto cripto;
     private final Movimentos movimentos;
+    private final Logotipos logotipos;
     private final Definicoes definicoes;
     private final UrlGuard urls;
 
-    public GestorController(JdbcClient db, Contas contas, Cripto cripto, Movimentos movimentos, Definicoes definicoes, UrlGuard urls, CredenciaisSisp sispConfigs, Integracoes integracoes) {
+    public GestorController(JdbcClient db, Contas contas, Cripto cripto, Movimentos movimentos, Definicoes definicoes, UrlGuard urls, CredenciaisSisp sispConfigs, Integracoes integracoes, Logotipos logotipos) {
         this.integracoes = integracoes;
+        this.logotipos = logotipos;
         this.sispConfigs = sispConfigs;
         this.db = db;
         this.contas = contas;
@@ -47,16 +49,19 @@ public class GestorController {
             @Pattern(regexp = "(https?://.*)?", message = "deve começar por https://") @Size(max = 200) String website) {}
 
     public record NovaEmpresa(@NotNull @Valid Empresa empresa, @NotBlank(message = "obrigatório") @Size(max = 80) String adminNome,
-            @NotNull(message = "obrigatório") @Pattern(regexp = EMAIL, message = "inválido") @Size(max = 200) String adminEmail) {}
+            @NotNull(message = "obrigatório") @Pattern(regexp = EMAIL, message = "inválido") @Size(max = 200) String adminEmail, String logo) {}
+
+    /** Imagem em base64. */
+    public record Logo(String dados) {}
 
     public record Sisp(@NotNull(message = "obrigatório") @Pattern(regexp = "\\d{1,20}", message = "só pode ter algarismos") String posId, @Size(max = 200) String posAutCode,
             @Size(max = 30) String merchantId, @Size(max = 300) String initUrl, @Size(max = 2) String language) {}
 
     public record Estado(boolean active) {}
 
-    public record Linha(UUID id, String name, boolean active, boolean teste, boolean producao, BigDecimal total) {}
+    public record Linha(UUID id, String name, boolean active, boolean teste, boolean producao, BigDecimal total, boolean logo) {}
 
-    public record Dados(UUID id, String name, String nif, String email, String phone, String website, boolean active) {}
+    public record Dados(UUID id, String name, String nif, String email, String phone, String website, boolean active, boolean logo) {}
 
     public record SispVista(String environment, String posId, String merchantId, String initUrl, String language) {}
 
@@ -93,7 +98,8 @@ public class GestorController {
                 SELECT c.id, c.name, c.active,
                   EXISTS (SELECT 1 FROM sisp_configs s WHERE s.company_id = c.id AND s.environment = 'teste') AS teste,
                   EXISTS (SELECT 1 FROM sisp_configs s WHERE s.company_id = c.id AND s.environment = 'producao') AS producao,
-                  COALESCE((SELECT sum(amount) FROM payments p WHERE p.company_id = c.id AND p.environment = 'producao' AND p.status = 'PAGO'), 0) AS total
+                  COALESCE((SELECT sum(amount) FROM payments p WHERE p.company_id = c.id AND p.environment = 'producao' AND p.status = 'PAGO'), 0) AS total,
+                  c.logo IS NOT NULL AS logo
                 FROM companies c ORDER BY c.name""").query(Linha.class).list();
     }
 
@@ -104,6 +110,7 @@ public class GestorController {
         UUID id = db.sql("INSERT INTO companies (name, nif, email, phone, website) VALUES (:n, :nif, :e, :p, :w) RETURNING id")
                 .param("n", e.nome().strip()).param("nif", clean(e.nif())).param("e", e.email().strip()).param("p", clean(e.telefone())).param("w", clean(e.website()))
                 .query(UUID.class).single();
+        logotipos.guardar(id, body.logo());
         Resultado result = contas.create(id, "ADMIN", body.adminNome(), body.adminEmail(), "Empresa criada.");
         contas.audit(painelUser.id(), id, "empresa.criada", e.nome().strip());
         return result;
@@ -111,7 +118,7 @@ public class GestorController {
 
     @GetMapping("/empresas/{id}")
     Detalhe company(@PathVariable UUID id) {
-        Dados c = db.sql("SELECT * FROM companies WHERE id = :id").param("id", id).query(Dados.class).optional().orElseThrow(() -> new GatewayException(404, "Empresa não encontrada."));
+        Dados c = db.sql("SELECT id, name, nif, email, phone, website, active, logo IS NOT NULL AS logo FROM companies WHERE id = :id").param("id", id).query(Dados.class).optional().orElseThrow(() -> new GatewayException(404, "Empresa não encontrada."));
         var sisp = db.sql("SELECT environment, pos_id, merchant_id, init_url, language FROM sisp_configs WHERE company_id = :id").param("id", id).query(SispVista.class).list();
         var log = db.sql("SELECT u.name, l.action, l.detail, l.created_at FROM audit_log l LEFT JOIN users u ON u.id = l.user_id WHERE l.company_id = :id ORDER BY l.created_at DESC LIMIT 20")
                 .param("id", id).query(AcaoRow.class).list().stream().map(a -> new Acao(a.name(), a.action(), a.detail(), a.createdAt().toInstant())).toList();
@@ -128,6 +135,20 @@ public class GestorController {
                 .param("n", e.nome().strip()).param("nif", clean(e.nif())).param("e", e.email().strip()).param("p", clean(e.telefone())).param("w", clean(e.website())).param("id", id).update());
         contas.audit(painelUser.id(), id, "empresa.editada", null);
         return Resultado.of("Dados guardados.");
+    }
+
+    @PutMapping("/empresas/{id}/logo")
+    Resultado logo(@RequestAttribute PainelUser painelUser, @PathVariable UUID id, @RequestBody Logo body) {
+        if (!logotipos.guardar(id, body.dados())) throw new GatewayException(400, "Escolha uma imagem.");
+        contas.audit(painelUser.id(), id, "empresa.logotipo", "alterado");
+        return Resultado.of("Logótipo guardado.");
+    }
+
+    @PostMapping("/empresas/{id}/logo/remover")
+    Resultado removeLogo(@RequestAttribute PainelUser painelUser, @PathVariable UUID id) {
+        logotipos.remover(id);
+        contas.audit(painelUser.id(), id, "empresa.logotipo", "removido");
+        return Resultado.of("Logótipo removido.");
     }
 
     @PutMapping("/empresas/{id}/estado")

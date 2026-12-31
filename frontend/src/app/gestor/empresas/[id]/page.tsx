@@ -2,15 +2,16 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Abrir } from "@/components/Abrir";
 import { ActionForm } from "@/components/ActionForm";
+import { LogoInput } from "@/components/Logo";
 import { Integracao, type Cliente } from "@/components/Integracao";
 import { SispForm, type SispConfig } from "@/components/SispForm";
 import { Destaque, Field, Numero, Pessoa, Seccao, Select, Topo } from "@/components/ui";
 import { get } from "@/lib/backend";
 import type { PanelUser } from "@/lib/types";
 import { dateTime, isUuid } from "@/lib/util";
-import { createClientFor, deleteClientFor, resetPassword, rotateSecretFor, saveSisp, toggleClientFor, toggleCompany, updateClientFor, updateCompany } from "../../actions";
+import { createClientFor, deleteClientFor, removeLogo, resetPassword, saveLogo, rotateSecretFor, saveSisp, toggleClientFor, toggleCompany, updateClientFor, updateCompany } from "../../actions";
 
-type Company = { id: string; name: string; nif: string | null; email: string; phone: string | null; website: string | null; active: boolean };
+type Company = { id: string; name: string; nif: string | null; email: string; phone: string | null; website: string | null; active: boolean; logo: boolean };
 
 const ACOES: Record<string, string> = {
   "empresa.criada": "Empresa criada",
@@ -23,6 +24,7 @@ const ACOES: Record<string, string> = {
   "integracao.ativada": "Integração ativada",
   "integracao.desativada": "Integração desativada",
   "integracao.eliminada": "Integração eliminada",
+  "empresa.logotipo": "Logótipo",
   "sisp.configurado": "Credenciais SISP guardadas",
   "utilizador.criado": "Utilizador criado",
   "utilizador.ativado": "Utilizador ativado",
@@ -93,6 +95,14 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             <Field label="Website" name="website" type="url" optional defaultValue={c.website ?? ""} />
           </div>
         </ActionForm>
+      </Seccao>
+      <Seccao icone="cartao" title="Logótipo" intro="Aparece no menu do painel da empresa, na lista de empresas e na página de pagamento que o cliente vê.">
+        <div className="flex flex-wrap items-end gap-3">
+          <ActionForm key={String(c.logo)} action={saveLogo.bind(null, id)} submit="Guardar logótipo" className="flex min-w-0 flex-1 flex-wrap items-end gap-4">
+            <div className="min-w-0 flex-1 basis-72"><LogoInput atual={c.logo ? id : undefined} nome={c.name} /></div>
+          </ActionForm>
+          {c.logo && <ActionForm action={removeLogo.bind(null, id)} submit="Remover" secondary danger className="contents" confirm="A empresa volta a aparecer sem logótipo. Remover?" />}
+        </div>
       </Seccao>
       <Seccao icone="voltar" title="Registo de ações" intro="As últimas 20 alterações feitas nesta empresa.">
         {log.length ? (

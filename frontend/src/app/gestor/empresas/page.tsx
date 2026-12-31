@@ -1,12 +1,15 @@
 import Link from "next/link";
 import { Abrir } from "@/components/Abrir";
 import { ActionForm } from "@/components/ActionForm";
+import { Logo, LogoInput } from "@/components/Logo";
 import { Destaque, Estado, Field, Numero, Topo } from "@/components/ui";
 import { get } from "@/lib/backend";
 import { money } from "@/lib/util";
 import { createCompany } from "../actions";
 
-type Linha = { id: string; name: string; active: boolean; teste: boolean; producao: boolean; total: number };
+type Linha = { id: string; name: string; active: boolean; teste: boolean; producao: boolean; total: number; logo: boolean };
+
+const Iniciais = ({ nome }: { nome: string }) => <span aria-hidden="true" className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-tinta text-lg font-extrabold text-ouro">{nome.trim().slice(0, 2).toUpperCase()}</span>;
 
 export default async function Page() {
   const companies = await get<Linha[]>("/gestor/empresas");
@@ -23,7 +26,7 @@ export default async function Page() {
           {companies.map((c) => (
             <li key={c.id} className={`flex min-w-0 flex-col rounded-3xl border border-linha bg-white p-5 ${c.active ? "" : "opacity-80"}`}>
               <div className="flex items-start gap-3.5">
-                <span aria-hidden="true" className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-tinta text-lg font-extrabold text-ouro">{c.name.trim().slice(0, 2).toUpperCase()}</span>
+                {c.logo ? <Logo id={c.id} nome={c.name} fallback={<Iniciais nome={c.name} />} /> : <Iniciais nome={c.name} />}
                 <div className="min-w-0 flex-1">
                   <h2 className="!text-lg leading-snug break-words"><Link className="hover:underline" href={`/gestor/empresas/${c.id}`}>{c.name}</Link></h2>
                   <p className="mt-1.5"><Estado ok={c.active}>{c.active ? "Ativa" : "Suspensa"}</Estado></p>
@@ -52,6 +55,7 @@ export default async function Page() {
               <Field label="Telefone" name="telefone" optional />
               <Field label="Website" name="website" type="url" optional placeholder="https://" />
             </div>
+            <div className="mt-5"><p className="rotulo mb-2">Logótipo <span className="font-normal text-suave">(opcional)</span></p><LogoInput /></div>
           </fieldset>
           <fieldset>
             <legend className="mb-3 font-bold">Responsável</legend>

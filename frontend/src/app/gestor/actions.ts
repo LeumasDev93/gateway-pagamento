@@ -7,6 +7,7 @@ import { send } from "@/lib/backend";
 
 const pick = (d: FormData, ...keys: string[]) => Object.fromEntries(keys.map((k) => [k, String(d.get(k) ?? "").trim()]));
 const COMPANY = ["nome", "nif", "email", "telefone", "website"];
+const id = encodeURIComponent;
 
 export async function saveSettings(_: ActionState, d: FormData) {
   const result = await send("PUT", "/gestor/definicoes", pick(d, "url"));
@@ -35,10 +36,28 @@ async function run(method: "POST" | "PUT", path: string, body?: unknown) {
   revalidatePath("/gestor", "layout");
   return result;
 }
-const id = encodeURIComponent;
+
+/** Lê a imagem escolhida e devolve-a em base64, ou um erro para mostrar. Sem ficheiro devolve vazio. */
+async function imagem(d: FormData): Promise<{ dados: string } | { error: string }> {
+  const f = d.get("logo");
+  if (!(f instanceof File) || !f.size) return { dados: "" };
+  if (f.size > 300 * 1024) return { error: "O logótipo não pode ter mais de 300 KB." };
+  return { dados: Buffer.from(await f.arrayBuffer()).toString("base64") };
+}
 
 export async function createCompany(_: ActionState, d: FormData) {
-  return run("POST", "", { empresa: pick(d, ...COMPANY), ...pick(d, "adminNome", "adminEmail") });
+  const logo = await imagem(d);
+  if ("error" in logo) return logo;
+  return run("POST", "", { empresa: pick(d, ...COMPANY), ...pick(d, "adminNome", "adminEmail"), logo: logo.dados });
+}
+export async function saveLogo(company: string, _: ActionState, d: FormData) {
+  const logo = await imagem(d);
+  if ("error" in logo) return logo;
+  if (!logo.dados) return { error: "Escolha primeiro uma imagem." };
+  return run("PUT", `/${id(company)}/logo`, logo);
+}
+export async function removeLogo(company: string, _p: ActionState, _d: FormData) {
+  return run("POST", `/${id(company)}/logo/remover`);
 }
 export async function updateCompany(company: string, _: ActionState, d: FormData) {
   return run("PUT", `/${id(company)}`, pick(d, ...COMPANY));

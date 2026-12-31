@@ -2,6 +2,7 @@ import Link from "next/link";
 import { logout } from "@/app/actions";
 import { Avatar } from "./Avatar";
 import { Data, Select } from "./Campos";
+import { Logo } from "./Logo";
 import { Marca } from "./Marca";
 import { NavLinks } from "./NavLinks";
 import type { User } from "@/lib/auth";
@@ -16,7 +17,7 @@ export function Shell({ user, title, links, children }: { user: User; title: str
     <div className="min-h-dvh bg-[#e8eeed] lg:grid lg:grid-cols-[15.5rem_minmax(0,1fr)] lg:p-3 lg:pl-0">
       <header className="relative z-20 print:hidden lg:sticky lg:top-3 lg:flex lg:h-[calc(100dvh-1.5rem)] lg:flex-col lg:py-5">
         <div className="flex items-center gap-3 px-4 pt-3 lg:px-6 lg:pt-1 lg:pb-8">
-          <Marca className="h-9 w-9 shrink-0" />
+          {user.companyId ? <Logo id={user.companyId} nome={title} className="h-10 w-10 rounded-xl" fallback={<Marca className="h-9 w-9 shrink-0" />} /> : <Marca className="h-9 w-9 shrink-0" />}
           <strong className="min-w-0 flex-1 truncate text-lg leading-tight lg:break-words lg:whitespace-normal" title={title}>{title}</strong>
           <Link href="/perfil" aria-label={`Perfil de ${user.name}`} className="rounded-full lg:hidden"><Avatar nome={user.name} className="h-9 w-9 text-xs" /></Link>
           <form action={logout} className="-mr-2 lg:hidden"><button className="cursor-pointer rounded-lg px-3 py-2 text-sm font-semibold text-marca hover:bg-white">Sair</button></form>

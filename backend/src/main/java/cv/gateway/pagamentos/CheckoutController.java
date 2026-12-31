@@ -56,7 +56,7 @@ public class CheckoutController {
         if (p.expiresAt().isBefore(OffsetDateTime.now())) return Html.message(410, "Pagamento expirado", "O tempo para pagar terminou. Volte à loja e inicie um novo pagamento.");
         try {
             var form = payments.sispForm(p);
-            return Html.page(200, "Pagamento seguro", Html.topo(p.companyName(), p.plainAmount())
+            return Html.page(200, "Pagamento seguro", Html.topo(p.companyName(), p.plainAmount(), "/logos/" + p.companyId())
                     + (p.environment().equals("teste") ? "<p class=\"faixa\">Pagamento de teste: não há cobrança real</p>" : "")
                     + Html.corpo(Html.linhas("Descrição", p.description(), "Referência", p.merchantRef())
                     + "<p class=\"espera\"><span class=\"roda\"></span>A abrir a página de pagamento seguro…</p>"

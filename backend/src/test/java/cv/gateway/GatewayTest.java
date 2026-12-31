@@ -468,6 +468,22 @@ class GatewayTest {
     }
 
     @Test
+    void cadaEmpresaTemOSeuLogotipo() {
+        // PNG de 1x1
+        String png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
+        String base = "/gestor/empresas/" + a.id + "/logo";
+        assertEquals(404, send("GET", "/logos/" + a.id, null).status(), "ainda sem logótipo");
+        assertEquals(403, painel(b.session, "PUT", base, Map.of("dados", png)).status(), "só o gestor");
+        assertEquals(400, painel(manager, "PUT", base, Map.of("dados", java.util.Base64.getEncoder().encodeToString("<svg onload=alert(1)>".getBytes()))).status(), "só imagens verdadeiras");
+        assertEquals(400, painel(manager, "PUT", base, Map.of("dados", "")).status());
+        ok(painel(manager, "PUT", base, Map.of("dados", png)));
+        assertEquals(200, send("GET", "/logos/" + a.id, null).status(), "público: aparece no checkout");
+        assertTrue(ok(painel(manager, "GET", "/gestor/empresas/" + a.id, null)).get("company").get("logo").asBoolean());
+        ok(painel(manager, "POST", base + "/remover", null));
+        assertEquals(404, send("GET", "/logos/" + a.id, null).status());
+    }
+
+    @Test
     void gestorCriaChavesDeApi() {
         String base = "/gestor/empresas/" + a.id + "/integracoes";
         assertEquals(403, painel(b.session, "POST", base, Map.of("nome", "X", "ambiente", "teste", "returnUrl", "https://loja.test")).status(), "só o gestor");
