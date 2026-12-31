@@ -105,32 +105,19 @@ public class EmpresaController {
         return integracoes.list(painelUser.companyId());
     }
 
-    private String optionalUrl(String v) {
-        return v == null || v.isBlank() ? null : guard.check(v).toString();
-    }
-
     @PostMapping("/admin/integracoes")
     Resultado createClient(@RequestAttribute PainelUser painelUser, @Valid @RequestBody NovaIntegracao body) {
         return integracoes.create(painelUser.id(), painelUser.companyId(), body);
     }
 
-    private void change(PainelUser user, UUID id, int rows, String action) {
-        if (rows == 0) throw new GatewayException(404, "Integração não encontrada.");
-        contas.audit(user.id(), user.companyId(), action, id.toString());
-    }
-
     @PutMapping("/admin/integracoes/{id}")
     Resultado updateClient(@RequestAttribute PainelUser painelUser, @PathVariable UUID id, @Valid @RequestBody Enderecos body) {
-        change(painelUser, id, db.sql("UPDATE api_clients SET return_url = :r, webhook_url = :w WHERE id = :id AND company_id = :c")
-                .param("r", guard.check(body.returnUrl()).toString()).param("w", optionalUrl(body.webhookUrl())).param("id", id).param("c", painelUser.companyId()).update(), "integracao.editada");
-        return Resultado.of("Endereços guardados.");
+        return integracoes.update(painelUser.id(), painelUser.companyId(), id, body);
     }
 
     @PutMapping("/admin/integracoes/{id}/estado")
     Resultado toggleClient(@RequestAttribute PainelUser painelUser, @PathVariable UUID id, @RequestBody Estado body) {
-        change(painelUser, id, db.sql("UPDATE api_clients SET active = :a WHERE id = :id AND company_id = :c").param("a", body.active()).param("id", id).param("c", painelUser.companyId()).update(),
-                body.active() ? "integracao.ativada" : "integracao.desativada");
-        return Resultado.of(body.active() ? "Integração ativada." : "Integração desativada.");
+        return integracoes.toggle(painelUser.id(), painelUser.companyId(), id, body.active());
     }
 
     @PostMapping("/admin/integracoes/{id}/segredo")

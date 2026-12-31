@@ -54,8 +54,12 @@ public class CheckoutController {
         if (p.expiresAt().isBefore(OffsetDateTime.now())) return Html.message(410, "Pagamento expirado", "O tempo para pagar terminou. Volte à loja e inicie um novo pagamento.");
         try {
             var form = payments.sispForm(p);
-            return Html.page(200, "Pagamento seguro", "<h1>" + Html.esc(p.companyName()) + "</h1><p>" + Html.esc(p.plainAmount()) + " CVE</p><p>A redirecionar para o pagamento seguro…</p>"
-                    + Html.form("f", form.url(), form.fields(), "<button class=\"primary\">Continuar para o pagamento</button>") + "<script>document.getElementById('f').submit()</script>");
+            return Html.page(200, "Pagamento seguro", Html.topo(p.companyName(), p.plainAmount())
+                    + (p.environment().equals("teste") ? "<p class=\"faixa\">Pagamento de teste: não há cobrança real</p>" : "")
+                    + Html.corpo(Html.linhas("Descrição", p.description(), "Referência", p.merchantRef())
+                    + "<p class=\"espera\"><span class=\"roda\"></span>A abrir a página de pagamento seguro…</p>"
+                    + "<p class=\"suave\">Vai introduzir os dados do cartão na página da SISP. Se não avançar sozinho, use o botão.</p>"
+                    + Html.form("f", form.url(), form.fields(), "<button class=\"primary\">Continuar para o pagamento</button>")) + "<script>document.getElementById('f').submit()</script>");
         } catch (GatewayException e) {
             log.error("Checkout {}: {}", reference, e.getMessage());
             Monitor360.erro(e);
@@ -106,9 +110,10 @@ public class CheckoutController {
         cancelled.put("UserCancelled", "true");
 
         String action = definicoes.requirePublicUrl() + "/webhook/sisp/pagamentos/retorno/" + reference;
-        return Html.page(200, "Simulador SISP", "<p><strong>Simulador: não há cobrança real</strong></p><h1>" + Html.esc(amount) + " CVE</h1><p>Referência " + Html.esc(ref) + "</p>"
+        return Html.page(200, "Simulador SISP", Html.topo(null, amount) + "<p class=\"faixa\">Simulador: não há cobrança real</p>"
+                + Html.corpo("<h1>Escolha o resultado</h1><p class=\"suave\">Esta página substitui a da SISP nos pagamentos de teste.</p>" + Html.linhas("Referência SISP", ref)
                 + Html.form("pagar", action, paid, "<button class=\"primary\">Pagar com cartão de teste</button>")
                 + Html.form("recusar", action, declined, "<button>Simular cartão recusado</button>")
-                + Html.form("cancelar", action, cancelled, "<button>Cancelar</button>"));
+                + Html.form("cancelar", action, cancelled, "<button>Cancelar</button>")));
     }
 }

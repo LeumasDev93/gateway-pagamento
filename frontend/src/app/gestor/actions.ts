@@ -41,6 +41,12 @@ export async function saveSisp(company: string, environment: string, _: ActionSt
 export async function createClientFor(company: string, _: ActionState, d: FormData) {
   return run("POST", `/${id(company)}/integracoes`, pick(d, "nome", "ambiente", "returnUrl", "webhookUrl"));
 }
+export async function updateClientFor(company: string, client: string, _: ActionState, d: FormData) {
+  return run("PUT", `/${id(company)}/integracoes/${id(client)}`, pick(d, "returnUrl", "webhookUrl"));
+}
+export async function toggleClientFor(company: string, client: string, active: boolean, _p: ActionState, _d: FormData) {
+  return run("PUT", `/${id(company)}/integracoes/${id(client)}/estado`, { active });
+}
 export async function rotateSecretFor(company: string, client: string, _p: ActionState, _d: FormData) {
   return run("POST", `/${id(company)}/integracoes/${id(client)}/segredo`);
 }

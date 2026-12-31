@@ -2,13 +2,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Abrir } from "@/components/Abrir";
 import { ActionForm } from "@/components/ActionForm";
-import { Copiar } from "@/components/Copiar";
+import { Integracao, type Cliente } from "@/components/Integracao";
 import { SispForm, type SispConfig } from "@/components/SispForm";
-import { EnvTag, Field, Pessoa, Ponto, Seccao, Select, Topo } from "@/components/ui";
+import { Field, Pessoa, Ponto, Seccao, Select, Topo } from "@/components/ui";
 import { get } from "@/lib/backend";
 import type { PanelUser } from "@/lib/types";
 import { dateTime, isUuid } from "@/lib/util";
-import { createClientFor, resetPassword, rotateSecretFor, saveSisp, toggleCompany, updateCompany } from "../../actions";
+import { createClientFor, resetPassword, rotateSecretFor, saveSisp, toggleClientFor, toggleCompany, updateClientFor, updateCompany } from "../../actions";
 
 type Company = { id: string; name: string; nif: string | null; email: string; phone: string | null; website: string | null; active: boolean };
 
@@ -19,6 +19,9 @@ const ACOES: Record<string, string> = {
   "empresa.suspensa": "Empresa suspensa",
   "integracao.criada": "Chaves de API criadas",
   "integracao.segredo_trocado": "Novo segredo gerado",
+  "integracao.editada": "Endereços da integração alterados",
+  "integracao.ativada": "Integração ativada",
+  "integracao.desativada": "Integração desativada",
   "sisp.configurado": "Credenciais SISP guardadas",
   "utilizador.criado": "Utilizador criado",
   "utilizador.ativado": "Utilizador ativado",
@@ -32,7 +35,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const { company: c, sisp: configs, clients, users, log } = await get<{
     company: Company;
     sisp: SispConfig[];
-    clients: { id: string; name: string; environment: string; clientId: string; returnUrl: string; active: boolean; lastUsedAt: string | null }[];
+    clients: Cliente[];
     users: PanelUser[];
     log: { name: string | null; action: string; detail: string | null; createdAt: string }[];
   }>(`/gestor/empresas/${id}`);
@@ -49,22 +52,10 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       <div className="grid items-start gap-6 lg:grid-cols-2">
         {(["producao", "teste"] as const).map((env) => <SispForm key={env} env={env} config={configs.find((x) => x.environment === env)} action={saveSisp.bind(null, id, env)} />)}
       </div>
-      <Seccao title="Chaves de API" intro="O Client ID e o Client Secret que a plataforma da empresa usa para criar pagamentos. O segredo só aparece ao criar ou ao gerar um novo.">
-        {clients.length > 0 && (
-          <ul className="mb-5 divide-y divide-linha border-y border-linha">
-            {clients.map((k) => (
-              <li key={k.id} className="space-y-3 py-4">
-                <h3 className="flex flex-wrap items-center gap-x-3 gap-y-1">{k.name} <EnvTag env={k.environment} />{!k.active && <span className="etiqueta bg-slate-200 text-slate-700">Desativada</span>}</h3>
-                <div><p className="mb-1 text-sm text-suave">Client ID</p><Copiar value={k.clientId} label="Client ID" /></div>
-                <dl className="grid gap-x-8 gap-y-2 text-[15px] sm:grid-cols-[minmax(0,1fr)_auto]">
-                  <div className="min-w-0"><dt className="text-sm text-suave">URL de retorno</dt><dd className="break-all">{k.returnUrl}</dd></div>
-                  <div><dt className="text-sm text-suave">Último uso</dt><dd className="tabular-nums">{k.lastUsedAt ? dateTime(k.lastUsedAt) : "Nunca"}</dd></div>
-                </dl>
-                <ActionForm action={rotateSecretFor.bind(null, id, k.id)} submit="Gerar novo segredo" secondary confirm="O segredo atual deixa de funcionar imediatamente. Continuar?" />
-              </li>
-            ))}
-          </ul>
-        )}
+      <Seccao title="Chaves de API" intro="O Client ID e o Client Secret que a plataforma da empresa usa para criar pagamentos. O segredo só aparece ao criar ou ao gerar um novo. Para corrigir um endereço, edite a integração: não crie outra.">
+        <div className="mb-5 space-y-4">
+          {clients.map((k) => <Integracao key={k.id} c={k} update={updateClientFor.bind(null, id, k.id)} rotate={rotateSecretFor.bind(null, id, k.id)} toggle={toggleClientFor.bind(null, id, k.id, !k.active)} />)}
+        </div>
         <Abrir label="Criar chaves de API" open={!clients.length}>
           <ActionForm action={createClientFor.bind(null, id)} submit="Criar chaves">
             <div className="grid gap-4 sm:grid-cols-2">

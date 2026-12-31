@@ -391,6 +391,13 @@ class GatewayTest {
         var rotated = ok(painel(manager, "POST", base + "/" + clientId + "/segredo", null));
         assertEquals(401, send("POST", "/api/v1/authorize", login).status(), "o segredo antigo deixa de funcionar");
         ok(send("POST", "/api/v1/authorize", Map.of("clientId", secret(r, 0), "clientSecret", secret(rotated, 0))));
+
+        assertEquals(409, painel(manager, "POST", base, Map.of("nome", "teste do GESTOR", "ambiente", "teste", "returnUrl", "https://loja.test/outro")).status(), "não cria a mesma duas vezes");
+        assertEquals(404, painel(manager, "PUT", "/gestor/empresas/" + b.id + "/integracoes/" + clientId, Map.of("returnUrl", "https://mau.test")).status(), "a integração é de outra empresa");
+        ok(painel(manager, "PUT", base + "/" + clientId, Map.of("returnUrl", "https://loja.test/novo", "webhookUrl", "https://loja.test/webhook")));
+        assertEquals("https://loja.test/novo", db.sql("SELECT return_url FROM api_clients WHERE id = :id::uuid").param("id", clientId).query(String.class).single());
+        ok(painel(manager, "PUT", base + "/" + clientId + "/estado", Map.of("active", false)));
+        assertEquals(false, db.sql("SELECT active FROM api_clients WHERE id = :id::uuid").param("id", clientId).query(Boolean.class).single());
     }
 
     @Test

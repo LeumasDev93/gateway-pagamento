@@ -150,6 +150,16 @@ public class GestorController {
         return integracoes.create(painelUser.id(), id, body);
     }
 
+    @PutMapping("/empresas/{id}/integracoes/{clientId}")
+    Resultado updateClient(@RequestAttribute PainelUser painelUser, @PathVariable UUID id, @PathVariable UUID clientId, @Valid @RequestBody EmpresaController.Enderecos body) {
+        return integracoes.update(painelUser.id(), id, clientId, body);
+    }
+
+    @PutMapping("/empresas/{id}/integracoes/{clientId}/estado")
+    Resultado toggleClient(@RequestAttribute PainelUser painelUser, @PathVariable UUID id, @PathVariable UUID clientId, @RequestBody EmpresaController.Estado body) {
+        return integracoes.toggle(painelUser.id(), id, clientId, body.active());
+    }
+
     @PostMapping("/empresas/{id}/integracoes/{clientId}/segredo")
     Resultado rotateClient(@RequestAttribute PainelUser painelUser, @PathVariable UUID id, @PathVariable UUID clientId) {
         return integracoes.rotate(painelUser.id(), id, clientId);
