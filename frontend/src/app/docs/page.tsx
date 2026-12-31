@@ -66,7 +66,7 @@ function assinaturaValida(cabecalho, corpo, chave) {
   const esperado = createHmac("sha256", chave).update(t + "." + corpo).digest("hex");
   return v1.length === esperado.length && timingSafeEqual(Buffer.from(v1), Buffer.from(esperado));
 }`}</Code>
-      <p>Um pagamento cancelado, expirado ou falhado pode ainda passar a <code>PAGO</code>, se o SISP confirmar a cobrança mais tarde. <code>PAGO</code> é definitivo.</p>
+      <p>Um pagamento cancelado, expirado ou falhado pode ainda passar a <code>PAGO</code>, se o SISP confirmar a cobrança mais tarde. <code>PAGO</code> só muda para <code>REEMBOLSADO</code>, quando a empresa ou o gestor devolvem o valor no painel; nesse caso recebe o aviso <code>pagamento.reembolsado</code>.</p>
 
       <H>Endpoints</H>
       <div className="overflow-x-auto">
@@ -84,7 +84,7 @@ function assinaturaValida(cabecalho, corpo, chave) {
         </table>
       </div>
       <H>Estados</H>
-      <p>PENDENTE, PAGO, CANCELADO, EXPIRADO e FALHA. Os erros vêm como <code>{`{ "error": "mensagem" }`}</code> com o código HTTP correspondente.</p>
+      <p>PENDENTE, PAGO, CANCELADO, EXPIRADO, FALHA e REEMBOLSADO. Os erros vêm como <code>{`{ "error": "mensagem" }`}</code> com o código HTTP correspondente.</p>
     </main>
   );
 }

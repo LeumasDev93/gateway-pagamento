@@ -75,6 +75,21 @@ Como funciona:
   a saúde, a entrada e o painel do gestor. A manutenção da aplicação da API para a API pública, o checkout e os dados dos painéis das
   empresas; a dos painéis para os painéis das empresas, o recibo e a documentação.
 
+## Reembolsos
+
+Um pagamento `PAGO` pode ser devolvido por inteiro ao cartão do cliente. Não há reembolsos parciais nem pedido pela API: faz-se no painel.
+
+1. **Quem pode:** o administrador da empresa, no detalhe do pagamento, e o gestor, na lista de movimentos. O utilizador de leitura não.
+2. **Como:** o botão **Reembolsar** abre a página do SISP (ou do simulador, em teste). O pagamento só passa a `REEMBOLSADO` quando o SISP devolve a confirmação assinada.
+3. **Aviso:** a plataforma da empresa recebe o webhook `pagamento.reembolsado`, e a API passa a responder `status: REEMBOLSADO` com `refundedAt`.
+
+Cada pedido fica registado no detalhe do pagamento e no registo de auditoria. A ligação para o SISP vale 15 minutos e um pedido novo anula o anterior.
+
+Ainda por confirmar com o SISP real (só foi testado com o simulador):
+
+- O terminal (POS) da empresa tem de ter anulações ativadas pelo SISP.
+- O pedido segue o formato das bibliotecas públicas do vinti4 (`transactionCode` 4, `reversal` R, com o período de compensação e o número da transação). Se o SISP recusar a assinatura ou o endereço, o ponto a rever é `Reembolsos.form` em `backend/src/main/java/cv/gateway/pagamentos/`.
+
 ## Documentação da API
 
 Swagger em `/swagger` no backend (OpenAPI em `/openapi`), só com a API das empresas. O guia com exemplos está em `/docs`, nos painéis.
@@ -98,5 +113,5 @@ O reenvio de webhooks e a expiração de pagamentos correm sozinhos no backend, 
 
 ## Ainda não incluído
 
-Estornos, pagamento de serviços, recargas e consulta automática do estado no SISP (`transaction-status`).
+Reembolsos parciais, pagamento de serviços, recargas e consulta automática do estado no SISP (`transaction-status`).
 Se o cliente fechar a página antes de o SISP devolver o resultado, o pagamento acaba como EXPIRADO: confirmar no portal do SISP.

@@ -3,6 +3,7 @@ package cv.gateway.painel;
 import cv.gateway.config.GatewayException;
 import cv.gateway.pagamentos.Payment;
 import cv.gateway.pagamentos.PaymentService;
+import cv.gateway.pagamentos.Reembolsos;
 import cv.gateway.seguranca.*;
 import cv.gateway.webhooks.UrlGuard;
 import cv.gateway.webhooks.WebhookService;
@@ -26,8 +27,10 @@ public class EmpresaController {
     private final Tokens tokens;
     private final UrlGuard guard;
     private final WebhookService webhooks;
+    private final Reembolsos reembolsos;
 
-    public EmpresaController(JdbcClient db, PaymentService payments, Movimentos movimentos, Contas contas, Cripto cripto, Tokens tokens, UrlGuard guard, WebhookService webhooks) {
+    public EmpresaController(JdbcClient db, PaymentService payments, Movimentos movimentos, Contas contas, Cripto cripto, Tokens tokens, UrlGuard guard, WebhookService webhooks, Reembolsos reembolsos) {
+        this.reembolsos = reembolsos;
         this.db = db;
         this.payments = payments;
         this.movimentos = movimentos;
@@ -42,7 +45,7 @@ public class EmpresaController {
 
     public record Aviso(UUID id, String event, String status, int attempts, String lastError, Instant createdAt) {}
 
-    public record Detalhe(Payment.Painel payment, List<Aviso> webhooks) {}
+    public record Detalhe(Payment.Painel payment, List<Aviso> webhooks, List<Reembolsos.Vista> refunds) {}
 
     record IntegracaoRow(UUID id, String name, String environment, String clientId, String returnUrl, String webhookUrl, boolean active, OffsetDateTime lastUsedAt) {}
 
@@ -70,7 +73,7 @@ public class EmpresaController {
         var hooks = db.sql("SELECT id, event, status, attempts, last_error, created_at FROM webhook_deliveries WHERE payment_ref = :r AND company_id = :c ORDER BY created_at DESC")
                 .param("r", reference).param("c", painelUser.companyId()).query(AvisoRow.class).list().stream()
                 .map(a -> new Aviso(a.id(), a.event(), a.status(), a.attempts(), a.lastError(), a.createdAt().toInstant())).toList();
-        return new Detalhe(p.toPainel(), hooks);
+        return new Detalhe(p.toPainel(), hooks, reembolsos.list(reference));
     }
 
     @PostMapping("/admin/avisos/{id}/reenviar")
