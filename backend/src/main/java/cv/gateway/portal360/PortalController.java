@@ -110,7 +110,7 @@ public class PortalController {
         if (!u.getRawPath().isEmpty() || u.getRawQuery() != null || u.getRawFragment() != null) throw new GatewayException(400, "Escreva só o domínio do portal, por exemplo https://portal.exemplo.cv");
         String painel = clean(body.appPainel()), api = clean(body.appApi());
         if (painel == null) throw new GatewayException(400, "Indique o código da aplicação dos painéis.");
-        if (painel.equals(api)) throw new GatewayException(400, "Os painéis e a API têm de ter códigos diferentes no portal.");
+        if (painel.equals(api)) api = null; // a mesma aplicação serve para os dois
         var old = definicoes.portal();
         // Uma chave só vai para o portal onde foi criada
         boolean same = u.toString().equals(old.portalUrl());

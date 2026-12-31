@@ -326,8 +326,15 @@ class Portal360Test {
         ok(painel(manager, "PUT", "/gestor/portal", Map.of("url", portalUrl + "/", "appPainel", PAINEL_APP, "appApi", API_APP, "chavePainel", "", "chaveApi", "")));
         assertEquals(stored, db.sql("SELECT chave_painel_enc || ' ' || chave_api_enc FROM settings").query(String.class).single(), "em branco mantém as chaves");
         for (var bad : List.of(Map.of("url", "http://portal.test", "appPainel", PAINEL_APP), Map.of("url", portalUrl + "/admin", "appPainel", PAINEL_APP), Map.of("url", portalUrl),
-                Map.of("url", portalUrl, "appPainel", "a b"), Map.of("url", portalUrl, "appPainel", PAINEL_APP, "appApi", PAINEL_APP)))
+                Map.of("url", portalUrl, "appPainel", "a b")))
             assertEquals(400, painel(manager, "PUT", "/gestor/portal", bad).status(), bad.toString());
+
+        // Uma só aplicação no portal: a API usa o código e a chave dos painéis
+        ok(painel(manager, "PUT", "/gestor/portal", Map.of("url", portalUrl, "appPainel", PAINEL_APP, "appApi", PAINEL_APP, "chaveApi", "ignorada")));
+        var uma = ok(painel(manager, "GET", "/gestor/portal", null));
+        assertTrue(uma.get("appApi").isNull());
+        assertEquals(uma.get("estadoPainel").asString(), uma.get("estadoApi").asString());
+        assertEquals("Ligada", uma.get("estadoApi").asString());
 
         ok(painel(manager, "PUT", "/gestor/portal", Map.of("url", portalUrl, "appPainel", PAINEL_APP, "appApi", API_APP, "chaveApi", "errada")));
         assertTrue(ok(painel(manager, "GET", "/gestor/portal", null)).get("estadoApi").asString().contains("recusou"));
