@@ -26,6 +26,9 @@ export async function toggleClient(client: string, active: boolean, _p: ActionSt
 export async function rotateSecret(client: string, _p: ActionState, _d: FormData) {
   return run("POST", `/integracoes/${id(client)}/segredo`);
 }
+export async function saveSisp(environment: string, _: ActionState, d: FormData) {
+  return run("PUT", `/sisp/${id(environment)}`, pick(d, "posId", "posAutCode", "merchantId", "initUrl", "language"));
+}
 export async function addUser(_: ActionState, d: FormData) {
   return run("POST", "/utilizadores", pick(d, "nome", "email", "perfil"));
 }

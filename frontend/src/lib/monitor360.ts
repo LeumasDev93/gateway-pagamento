@@ -11,12 +11,12 @@ const LOTE_MS = 15_000;
 const LOTE_MAX = 1000;
 /** Só saem daqui estes padrões. Uma página nova que falte na lista aparece como desconhecida. */
 const ROTAS = [
-  "/", "/entrar", "/senha", "/docs", "/indisponivel", "/api/auth/portal", "/api/auth/sso/callback", "/pagamento/recibo/{reference}",
+  "/", "/entrar", "/senha", "/docs", "/indisponivel", "/api/auth/portal", "/api/auth/sso/callback", "/sso/callback", "/pagamento/recibo/{reference}",
   "/gestor", "/gestor/empresas", "/gestor/empresas/{id}", "/gestor/pagamentos", "/gestor/definicoes",
-  "/painel", "/painel/pagamentos", "/painel/pagamentos/{ref}", "/painel/integracao", "/painel/utilizadores", "/painel/exportar",
+  "/painel", "/painel/pagamentos", "/painel/pagamentos/{ref}", "/painel/sisp", "/painel/integracao", "/painel/utilizadores", "/painel/exportar",
 ];
 /** Continuam a funcionar em manutenção: a saúde e tudo o que o gestor precisa para entrar e trabalhar. */
-const ISENTOS = ["/api/saude", "/api/auth", "/entrar", "/senha", "/gestor", "/indisponivel"];
+const ISENTOS = ["/api/saude", "/api/auth", "/sso", "/entrar", "/senha", "/gestor", "/indisponivel"];
 
 // O proxy e o arranque são pacotes separados do mesmo processo: o estado tem de ser global
 const global360 = globalThis as unknown as { __monitor360?: Estado };

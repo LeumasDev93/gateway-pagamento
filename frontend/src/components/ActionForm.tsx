@@ -1,5 +1,6 @@
 "use client";
 
+import { Copiar } from "./Copiar";
 import { startTransition, useActionState, useEffect, useRef } from "react";
 
 export type ActionState = { ok?: string; error?: string; secrets?: { label: string; value: string }[] } | null;
@@ -48,13 +49,13 @@ export function ActionForm({
       {state?.error && <p role="alert" className="text-sm text-red-700">{state.error}</p>}
       {state?.ok && <p role="status" className="text-sm text-green-800">{state.ok}</p>}
       {state?.secrets && (
-        <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm">
+        <div className="rounded-lg bg-ouro/20 p-4 text-sm">
           <p className="mb-2 font-medium">Copie agora: não volta a ser mostrado.</p>
-          <dl className="space-y-1">
+          <dl className="space-y-3">
             {state.secrets.map((s) => (
               <div key={s.label}>
                 <dt className="text-suave">{s.label}</dt>
-                <dd className="break-all font-mono select-all">{s.value}</dd>
+                <dd><Copiar value={s.value} label={s.label} /></dd>
               </div>
             ))}
           </dl>

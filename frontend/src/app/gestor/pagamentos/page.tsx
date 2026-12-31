@@ -1,5 +1,5 @@
 import { ActionForm } from "@/components/ActionForm";
-import { Pager, PaymentFilters, PaymentsTable, SummaryCards } from "@/components/ui";
+import { Pager, PaymentFilters, PaymentsTable, SummaryCards, Topo } from "@/components/ui";
 import { get } from "@/lib/backend";
 import { parseFilters, type Search } from "@/lib/filters";
 import type { PaymentsPage } from "@/lib/types";
@@ -12,9 +12,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
   const [companies, data] = await Promise.all([get<{ id: string; name: string }[]>("/gestor/empresas"), get<PaymentsPage>(`/gestor/pagamentos?${pageQuery(true)}`)]);
   return (
     <>
-      <h1 className="text-2xl font-semibold">Movimentos</h1>
+      <Topo title="Movimentos" />
       <PaymentFilters f={raw} env={environment} companies={companies} />
-      <SummaryCards rows={data.totals} />
+      <SummaryCards rows={data.totals} env={environment} />
       <PaymentsTable
         rows={data.rows}
         showCompany

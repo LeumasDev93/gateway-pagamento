@@ -37,6 +37,11 @@ O comando mostra uma palavra-passe provisória. Depois de entrar, definir em **D
 
 Em teste, uma empresa sem credenciais SISP usa o simulador. Em produção não há simulador.
 
+## Documentação da API
+
+Swagger em `/swagger` no backend (OpenAPI em `/openapi`), só com a API das empresas. O guia com exemplos está em `/docs`, nos painéis.
+Os textos estão nas anotações do `ApiController` e em `OpenApiConfig`.
+
 ## Portal 360
 
 O gestor entra pelo Portal 360 e o portal monitoriza os painéis e a API como duas aplicações. Não há variáveis de ambiente novas:
@@ -89,11 +94,6 @@ Ainda por confirmar com o SISP real (só foi testado com o simulador):
 
 - O terminal (POS) da empresa tem de ter anulações ativadas pelo SISP.
 - O pedido segue o formato das bibliotecas públicas do vinti4 (`transactionCode` 4, `reversal` R, com o período de compensação e o número da transação). Se o SISP recusar a assinatura ou o endereço, o ponto a rever é `Reembolsos.form` em `backend/src/main/java/cv/gateway/pagamentos/`.
-
-## Documentação da API
-
-Swagger em `/swagger` no backend (OpenAPI em `/openapi`), só com a API das empresas. O guia com exemplos está em `/docs`, nos painéis.
-Os textos estão nas anotações do `ApiController` e em `OpenApiConfig`.
 
 ## Testes
 

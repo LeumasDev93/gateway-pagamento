@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { Imprimir } from "@/components/Imprimir";
 import { get } from "@/lib/backend";
 import type { Payment } from "@/lib/types";
 import { dateTime, isUuid, money } from "@/lib/util";
@@ -13,22 +14,30 @@ export default async function Recibo({ params }: { params: Promise<{ reference: 
   const rows: [string, string | null][] = [
     ["Descrição", p.description],
     ["Referência", p.merchantRef],
+    ["Data", dateTime(p.paidAt)],
+    ["Cartão", p.panMasked],
     ["Transação SISP", p.sispTransactionId],
     ["Autorização", p.messageId],
-    ["Cartão", p.panMasked],
-    ["Data", dateTime(p.paidAt)],
     ["NIF", p.nif],
     ["Loja", p.website],
     ["Apoio ao cliente", [p.email, p.phone].filter(Boolean).join(" · ")],
   ];
   return (
-    <main className="mx-auto max-w-md px-4 py-10">
-      <div className="card">
-        {p.environment === "teste" && <p className="mb-3 rounded bg-amber-100 px-3 py-2 text-sm text-amber-900">Pagamento de teste, sem valor.</p>}
-        <h1 className="text-xl font-semibold">{p.companyName}</h1>
-        <p className="text-sm text-suave">Comprovativo de pagamento</p>
-        <p className="my-4 text-3xl font-semibold tabular-nums">{money(p.amount)}</p>
-        <dl className="space-y-2 text-sm">{rows.filter(([, v]) => v).map(([k, v]) => <div key={k} className="flex justify-between gap-4"><dt className="text-suave">{k}</dt><dd className="text-right break-words">{v}</dd></div>)}</dl>
+    <main className="min-h-dvh bg-fundo px-4 py-8 sm:py-14 print:bg-white print:py-0">
+      <div className="mx-auto max-w-md">
+        <article className="overflow-hidden rounded-xl bg-white shadow-sm print:shadow-none">
+          {p.environment === "teste" && <p className="bg-ouro/30 px-6 py-2.5 text-sm font-semibold text-[#5c3d00]">Pagamento de teste, sem valor.</p>}
+          <header className="bg-marca px-6 py-7 text-white print:bg-white print:text-tinta">
+            <h1 className="text-xl font-bold break-words">{p.companyName}</h1>
+            <p className="mt-5 text-sm">Pagamento recebido</p>
+            <p className="mt-1 text-5xl leading-none font-extrabold tabular-nums">{money(p.amount)}</p>
+          </header>
+          <dl className="divide-y divide-linha px-6 text-[15px]">
+            {rows.filter(([, v]) => v).map(([k, v]) => <div key={k} className="flex justify-between gap-6 py-3"><dt className="text-suave">{k}</dt><dd className="min-w-0 text-right font-medium break-words">{v}</dd></div>)}
+          </dl>
+          <p className="px-6 pt-2 pb-6 text-sm text-suave">Comprovativo de pagamento por cartão, processado pela rede Vinti4.</p>
+        </article>
+        <div className="mt-5 text-center"><Imprimir /></div>
       </div>
     </main>
   );

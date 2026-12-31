@@ -19,6 +19,8 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/interno/empresa")
 public class EmpresaController {
+    private final Integracoes integracoes;
+    private final CredenciaisSisp sispConfigs;
     private final JdbcClient db;
     private final PaymentService payments;
     private final Movimentos movimentos;
@@ -29,8 +31,10 @@ public class EmpresaController {
     private final WebhookService webhooks;
     private final Reembolsos reembolsos;
 
-    public EmpresaController(JdbcClient db, PaymentService payments, Movimentos movimentos, Contas contas, Cripto cripto, Tokens tokens, UrlGuard guard, WebhookService webhooks, Reembolsos reembolsos) {
+    public EmpresaController(JdbcClient db, PaymentService payments, Movimentos movimentos, Contas contas, Cripto cripto, Tokens tokens, UrlGuard guard, WebhookService webhooks, CredenciaisSisp sispConfigs, Integracoes integracoes, Reembolsos reembolsos) {
         this.reembolsos = reembolsos;
+        this.integracoes = integracoes;
+        this.sispConfigs = sispConfigs;
         this.db = db;
         this.payments = payments;
         this.movimentos = movimentos;
@@ -85,11 +89,23 @@ public class EmpresaController {
         return Resultado.of("Reenvio feito: veja o resultado na lista.");
     }
 
+    public record Credenciais(@NotNull(message = "obrigatório") @Pattern(regexp = "\\d{1,20}", message = "só pode ter algarismos") String posId, @Size(max = 200) String posAutCode,
+            @Size(max = 30) String merchantId, @Size(max = 300) String initUrl, @Size(max = 2) String language) {}
+
+    @GetMapping("/admin/sisp")
+    List<CredenciaisSisp.Vista> sisp(@RequestAttribute PainelUser painelUser) {
+        return sispConfigs.list(painelUser.companyId());
+    }
+
+    @PutMapping("/admin/sisp/{environment}")
+    Resultado saveSisp(@RequestAttribute PainelUser painelUser, @PathVariable String environment, @Valid @RequestBody Credenciais body) {
+        sispConfigs.save(painelUser.id(), painelUser.companyId(), environment, body.posId(), body.posAutCode(), body.merchantId(), body.initUrl(), body.language());
+        return Resultado.of("Credenciais guardadas.");
+    }
+
     @GetMapping("/admin/integracoes")
     List<Integracao> clients(@RequestAttribute PainelUser painelUser) {
-        return db.sql("SELECT id, name, environment, client_id, return_url, webhook_url, active, last_used_at FROM api_clients WHERE company_id = :c ORDER BY created_at DESC")
-                .param("c", painelUser.companyId()).query(IntegracaoRow.class).list().stream()
-                .map(r -> new Integracao(r.id(), r.name(), r.environment(), r.clientId(), r.returnUrl(), r.webhookUrl(), r.active(), r.lastUsedAt() == null ? null : r.lastUsedAt().toInstant())).toList();
+        return integracoes.list(painelUser.companyId());
     }
 
     private String optionalUrl(String v) {
@@ -98,19 +114,7 @@ public class EmpresaController {
 
     @PostMapping("/admin/integracoes")
     Resultado createClient(@RequestAttribute PainelUser painelUser, @Valid @RequestBody NovaIntegracao body) {
-        String returnUrl = guard.check(body.returnUrl()).toString();
-        String webhookUrl = optionalUrl(body.webhookUrl());
-        if (body.ambiente().equals("producao") && db.sql("SELECT count(*) FROM sisp_configs WHERE company_id = :c AND environment = 'producao'")
-                .param("c", painelUser.companyId()).query(Integer.class).single() == 0)
-            throw new GatewayException(400, "A sua empresa ainda não tem credenciais SISP de produção. Contacte o gestor do gateway.");
-        String clientId = Cripto.hex(16);
-        String secret = Cripto.token(32);
-        String signingKey = Cripto.token(32);
-        db.sql("INSERT INTO api_clients (company_id, name, environment, client_id, secret_hash, signing_key_enc, return_url, webhook_url) VALUES (:c, :n, :e, :id, :h, :k, :r, :w)")
-                .param("c", painelUser.companyId()).param("n", body.nome().strip()).param("e", body.ambiente()).param("id", clientId).param("h", Cripto.sha256(secret))
-                .param("k", cripto.encrypt(signingKey)).param("r", returnUrl).param("w", webhookUrl).update();
-        contas.audit(painelUser.id(), painelUser.companyId(), "integracao.criada", body.nome().strip() + ", " + body.ambiente());
-        return Resultado.of("Integração criada.", "clientId", clientId, "clientSecret", secret, "Chave de assinatura", signingKey);
+        return integracoes.create(painelUser.id(), painelUser.companyId(), body);
     }
 
     private void change(PainelUser user, UUID id, int rows, String action) {
@@ -134,11 +138,7 @@ public class EmpresaController {
 
     @PostMapping("/admin/integracoes/{id}/segredo")
     Resultado rotate(@RequestAttribute PainelUser painelUser, @PathVariable UUID id) {
-        String secret = Cripto.token(32);
-        change(painelUser, id, db.sql("UPDATE api_clients SET secret_hash = :h WHERE id = :id AND company_id = :c").param("h", Cripto.sha256(secret)).param("id", id).param("c", painelUser.companyId()).update(),
-                "integracao.segredo_trocado");
-        tokens.revoke(id);
-        return Resultado.of("O segredo anterior deixou de funcionar.", "clientSecret", secret);
+        return integracoes.rotate(painelUser.id(), painelUser.companyId(), id);
     }
 
     @GetMapping("/admin/utilizadores")
