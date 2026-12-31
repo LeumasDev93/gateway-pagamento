@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { Conta } from "./Conta";
+import { logout } from "@/app/actions";
+import { Avatar } from "./Avatar";
+import { Data, Select } from "./Campos";
 import { Marca } from "./Marca";
 import { NavLinks } from "./NavLinks";
 import type { User } from "@/lib/auth";
@@ -8,22 +10,29 @@ import type { Payment } from "@/lib/types";
 import { amount, dateTime, envLabel, money, STATUSES, type Environment, type PaymentStatus } from "@/lib/util";
 
 export function Shell({ user, title, links, children }: { user: User; title: string; links: [string, string][]; children: React.ReactNode }) {
-  const conta = { nome: user.name, email: user.email, papel: PAPEL[user.role], empresa: user.companyName };
+  const sair = "cursor-pointer rounded-lg px-3 py-2 text-sm font-semibold text-white/85 hover:bg-white/10 hover:text-white";
   return (
     <div className="lg:grid lg:min-h-dvh lg:grid-cols-[16.5rem_minmax(0,1fr)]">
-      <header className="relative z-20 border-b border-linha bg-white print:hidden lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:border-r lg:border-b-0 lg:py-5">
-        <div className="flex items-center gap-3 px-4 pt-3 lg:px-5 lg:pt-0 lg:pb-5">
+      <header className="escuro relative z-20 bg-tinta text-white print:hidden lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:py-5">
+        <div className="flex items-center gap-3 px-4 pt-3 lg:px-5 lg:pt-0 lg:pb-6">
           <Marca className="h-9 w-9 shrink-0" />
           <strong className="min-w-0 flex-1 truncate text-lg leading-tight lg:break-words lg:whitespace-normal" title={title}>{title}</strong>
-          <div className="lg:hidden"><Conta {...conta} compacto /></div>
+          <Link href="/perfil" aria-label={`Perfil de ${user.name}`} className="rounded-full lg:hidden"><Avatar nome={user.name} className="h-9 w-9 text-xs" /></Link>
+          <form action={logout} className="-mr-2 lg:hidden"><button className={sair}>Sair</button></form>
         </div>
         {/* No telemóvel o menu desliza para o lado: a sombra à direita mostra que há mais */}
         <div className="relative lg:flex-1 lg:overflow-y-auto">
-          <p className="hidden px-6 pb-2 text-xs font-bold tracking-wide text-suave uppercase lg:block">Menu</p>
+          <p className="hidden px-6 pb-2 text-xs font-bold tracking-wide text-white/55 uppercase lg:block">Menu</p>
           <nav aria-label="Menu" className="flex gap-1 overflow-x-auto px-3 py-3 pr-10 [scrollbar-width:none] lg:flex-col lg:overflow-visible lg:py-0 lg:pr-3"><NavLinks links={links} /></nav>
-          <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-linear-to-l from-white to-transparent lg:hidden" />
+          <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-linear-to-l from-tinta to-transparent lg:hidden" />
         </div>
-        <div className="hidden px-3 pt-4 lg:block"><Conta {...conta} /></div>
+        <div className="mx-3 mt-4 hidden items-center gap-1 rounded-xl bg-white/8 p-1.5 lg:flex">
+          <Link href="/perfil" title="Ver o meu perfil" className="flex min-w-0 flex-1 items-center gap-3 rounded-lg p-1.5 hover:bg-white/10">
+            <Avatar nome={user.name} />
+            <span className="min-w-0"><span className="block truncate text-sm font-bold">{user.name}</span><span className="block truncate text-xs text-white/70">{PAPEL[user.role]}</span></span>
+          </Link>
+          <form action={logout}><button className={sair}>Sair</button></form>
+        </div>
       </header>
       <main className="painel w-full min-w-0 space-y-6 bg-fundo px-4 py-7 sm:px-8 lg:py-9 2xl:px-12">{children}</main>
     </div>
@@ -40,9 +49,7 @@ export function Field({ label, name, hint, optional, ...props }: { label: string
   );
 }
 
-export function Select({ label, name, children, ...props }: { label: string; name: string; children: React.ReactNode } & React.SelectHTMLAttributes<HTMLSelectElement>) {
-  return <label className="rotulo">{label}<select name={name} className="campo font-normal" {...props}>{children}</select></label>;
-}
+export { Select };
 
 /** Bloco com título, explicação curta e conteúdo. */
 export function Seccao({ title, intro, aside, children, className = "" }: { title: React.ReactNode; intro?: React.ReactNode; aside?: React.ReactNode; children?: React.ReactNode; className?: string }) {
@@ -128,12 +135,12 @@ export function SummaryCards({ rows, env }: { rows: { status: PaymentStatus; cou
 export function PaymentFilters({ f, env, companies }: { f: Record<string, string | undefined>; env: Environment; companies?: { id: string; name: string }[] }) {
   const active = Boolean(f.estado || f.de || f.ate || f.q || f.empresa);
   return (
-    <form aria-label="Filtros" className="flex flex-wrap items-end gap-3 rounded-xl border border-linha bg-white p-4 *:min-w-[8.75rem] *:flex-1">
+    <form key={`${env}|${f.estado}|${f.de}|${f.ate}|${f.q}|${f.empresa}`} aria-label="Filtros" className="flex flex-wrap items-end gap-3 rounded-xl border border-linha bg-white p-4 *:min-w-[8.75rem] *:flex-1">
       <Select label="Ambiente" name="ambiente" defaultValue={env}><option value="producao">Produção</option><option value="teste">Teste</option></Select>
       {companies && <Select label="Empresa" name="empresa" defaultValue={f.empresa ?? ""}><option value="">Todas</option>{companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select>}
       <Select label="Estado" name="estado" defaultValue={f.estado ?? ""}><option value="">Todos</option>{STATUSES.map((s) => <option key={s} value={s}>{LABELS[s]}</option>)}</Select>
-      <Field label="De" name="de" type="date" defaultValue={f.de} />
-      <Field label="Até" name="ate" type="date" defaultValue={f.ate} />
+      <Data label="De" name="de" defaultValue={f.de} />
+      <Data label="Até" name="ate" defaultValue={f.ate} fim />
       <Field label="Procurar" name="q" type="search" defaultValue={f.q} placeholder="Referência ou email" />
       <div className="flex items-center gap-3">
         <button className="btn h-[42px] flex-1">Filtrar</button>
@@ -159,7 +166,7 @@ export function PaymentsTable({ rows, href, showCompany, empty = "Não há pagam
           </li>
         ))}
       </ul>
-      <div className="hidden overflow-x-auto rounded-xl border border-linha bg-white px-5 pb-1 md:block">
+      <div className="relative hidden overflow-x-auto rounded-xl border border-linha bg-white px-5 pb-1 md:block">
         <table className="tabela border-t-0">
           <thead><tr><th>Referência</th><th>{showCompany ? "Empresa e cliente" : "Cliente"}</th><th className="hidden xl:table-cell">Plataforma</th><th>Data</th><th>Estado</th><th className="text-right">Montante</th>{action && <th><span className="sr-only">Ações</span></th>}</tr></thead>
           <tbody>
