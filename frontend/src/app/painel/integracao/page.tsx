@@ -4,7 +4,7 @@ import { Integracao, type Cliente } from "@/components/Integracao";
 import { Field, Select, Topo } from "@/components/ui";
 import { requireCompanyAdmin } from "@/lib/auth";
 import { get } from "@/lib/backend";
-import { createClient, rotateSecret, toggleClient, updateClient } from "../actions";
+import { createClient, deleteClient, rotateSecret, toggleClient, updateClient } from "../actions";
 
 export default async function Page() {
   await requireCompanyAdmin();
@@ -14,7 +14,7 @@ export default async function Page() {
       <Topo title="Integração"><a className="btn-sec" href="/docs">Documentação da API</a></Topo>
       <p className="max-w-2xl text-suave">Cada site ou aplicação que recebe pagamentos tem as suas próprias chaves. Use as de teste até estar tudo a funcionar.</p>
       {!clients.length && <p className="vazio">Ainda não ligou nenhuma plataforma. Crie as primeiras chaves abaixo.</p>}
-      {clients.map((c) => <Integracao key={c.id} c={c} update={updateClient.bind(null, c.id)} rotate={rotateSecret.bind(null, c.id)} toggle={toggleClient.bind(null, c.id, !c.active)} />)}
+      {clients.map((c) => <Integracao key={c.id} c={c} update={updateClient.bind(null, c.id)} rotate={rotateSecret.bind(null, c.id)} toggle={toggleClient.bind(null, c.id, !c.active)} remove={deleteClient.bind(null, c.id)} />)}
       <Abrir label="Ligar uma plataforma" open={!clients.length}>
         <p className="mb-5 text-suave">Para mudar os endereços de uma plataforma que já existe, edite-a em cima: não crie outra. Depois de criar, copie o Client ID e o Client Secret: o segredo só aparece uma vez.</p>
         <ActionForm action={createClient} submit="Criar chaves">

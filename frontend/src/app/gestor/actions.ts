@@ -48,6 +48,9 @@ export async function updateClientFor(company: string, client: string, _: Action
 export async function toggleClientFor(company: string, client: string, active: boolean, _p: ActionState, _d: FormData) {
   return run("PUT", `/${id(company)}/integracoes/${id(client)}/estado`, { active });
 }
+export async function deleteClientFor(company: string, client: string, _p: ActionState, _d: FormData) {
+  return run("POST", `/${id(company)}/integracoes/${id(client)}/eliminar`);
+}
 export async function rotateSecretFor(company: string, client: string, _p: ActionState, _d: FormData) {
   return run("POST", `/${id(company)}/integracoes/${id(client)}/segredo`);
 }

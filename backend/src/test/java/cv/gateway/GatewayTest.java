@@ -443,6 +443,13 @@ class GatewayTest {
         assertEquals("https://loja.test/novo", db.sql("SELECT return_url FROM api_clients WHERE id = :id::uuid").param("id", clientId).query(String.class).single());
         ok(painel(manager, "PUT", base + "/" + clientId + "/estado", Map.of("active", false)));
         assertEquals(false, db.sql("SELECT active FROM api_clients WHERE id = :id::uuid").param("id", clientId).query(Boolean.class).single());
+
+        assertEquals(404, painel(manager, "POST", "/gestor/empresas/" + b.id + "/integracoes/" + clientId + "/eliminar", null).status(), "a integração é de outra empresa");
+        ok(painel(manager, "POST", base + "/" + clientId + "/eliminar", null));
+        assertTrue(!ok(painel(manager, "GET", "/gestor/empresas/" + a.id, null)).toString().contains(secret(r, 0)), "a eliminada deixa de aparecer");
+        assertEquals(404, painel(manager, "PUT", base + "/" + clientId + "/estado", Map.of("active", true)).status(), "não se reativa uma eliminada");
+        assertEquals(401, send("POST", "/api/v1/authorize", Map.of("clientId", secret(r, 0), "clientSecret", secret(rotated, 0))).status(), "a chave eliminada deixa de entrar");
+        ok(painel(manager, "POST", base, Map.of("nome", "Teste do gestor", "ambiente", "teste", "returnUrl", "https://loja.test/retorno")));
     }
 
     @Test

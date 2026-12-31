@@ -6,8 +6,8 @@ import { dateTime } from "@/lib/util";
 export type Cliente = { id: string; name: string; environment: string; clientId: string; returnUrl: string; webhookUrl: string | null; active: boolean; lastUsedAt: string | null };
 type Acao = (prev: ActionState, data: FormData) => Promise<ActionState>;
 
-/** Uma integração já criada: Client ID, endereços editáveis, novo segredo e ativar ou desativar. Igual no painel da empresa e na ficha do gestor. */
-export function Integracao({ c, update, rotate, toggle }: { c: Cliente; update: Acao; rotate: Acao; toggle: Acao }) {
+/** Uma integração já criada: Client ID, endereços editáveis, novo segredo, ativar ou desativar, e eliminar. Igual no painel da empresa e na ficha do gestor. */
+export function Integracao({ c, update, rotate, toggle, remove }: { c: Cliente; update: Acao; rotate: Acao; toggle: Acao; remove: Acao }) {
   return (
     <section className="card">
       <div className="mb-5 flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
@@ -25,6 +25,8 @@ export function Integracao({ c, update, rotate, toggle }: { c: Cliente; update: 
         <div className="flex flex-wrap items-start gap-3 border-t border-linha pt-5">
           <ActionForm action={rotate} submit="Gerar novo segredo" secondary className="contents" confirm="O segredo atual deixa de funcionar imediatamente. Continuar?" />
           <ActionForm key={String(c.active)} action={toggle} submit={c.active ? "Desativar" : "Ativar"} secondary danger={c.active} className="contents" confirm={c.active ? "Esta plataforma deixa de poder criar pagamentos. Desativar?" : undefined} />
+          <ActionForm action={remove} submit="Eliminar" pendingLabel="A eliminar…" secondary danger className="contents"
+            confirm={`Eliminar «${c.name}» (${c.environment === "producao" ? "Produção" : "Teste"})? As chaves deixam de funcionar e não podem ser recuperadas. Os movimentos já feitos mantêm-se.`} />
         </div>
       </div>
     </section>

@@ -23,6 +23,9 @@ export async function updateClient(client: string, _: ActionState, d: FormData) 
 export async function toggleClient(client: string, active: boolean, _p: ActionState, _d: FormData) {
   return run("PUT", `/integracoes/${id(client)}/estado`, { active });
 }
+export async function deleteClient(client: string, _p: ActionState, _d: FormData) {
+  return run("POST", `/integracoes/${id(client)}/eliminar`);
+}
 export async function rotateSecret(client: string, _p: ActionState, _d: FormData) {
   return run("POST", `/integracoes/${id(client)}/segredo`);
 }

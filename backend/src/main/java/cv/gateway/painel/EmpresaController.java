@@ -123,6 +123,11 @@ public class EmpresaController {
         return integracoes.toggle(painelUser.id(), painelUser.companyId(), id, body.active());
     }
 
+    @PostMapping("/admin/integracoes/{id}/eliminar")
+    Resultado deleteClient(@RequestAttribute PainelUser painelUser, @PathVariable UUID id) {
+        return integracoes.delete(painelUser.id(), painelUser.companyId(), id);
+    }
+
     @PostMapping("/admin/integracoes/{id}/segredo")
     Resultado rotate(@RequestAttribute PainelUser painelUser, @PathVariable UUID id) {
         return integracoes.rotate(painelUser.id(), painelUser.companyId(), id);

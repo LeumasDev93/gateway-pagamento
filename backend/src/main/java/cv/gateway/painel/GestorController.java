@@ -160,6 +160,11 @@ public class GestorController {
         return integracoes.toggle(painelUser.id(), id, clientId, body.active());
     }
 
+    @PostMapping("/empresas/{id}/integracoes/{clientId}/eliminar")
+    Resultado deleteClient(@RequestAttribute PainelUser painelUser, @PathVariable UUID id, @PathVariable UUID clientId) {
+        return integracoes.delete(painelUser.id(), id, clientId);
+    }
+
     @PostMapping("/empresas/{id}/integracoes/{clientId}/segredo")
     Resultado rotateClient(@RequestAttribute PainelUser painelUser, @PathVariable UUID id, @PathVariable UUID clientId) {
         return integracoes.rotate(painelUser.id(), id, clientId);

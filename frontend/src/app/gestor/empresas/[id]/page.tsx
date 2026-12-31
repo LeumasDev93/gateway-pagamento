@@ -8,7 +8,7 @@ import { Field, Pessoa, Ponto, Seccao, Select, Topo } from "@/components/ui";
 import { get } from "@/lib/backend";
 import type { PanelUser } from "@/lib/types";
 import { dateTime, isUuid } from "@/lib/util";
-import { createClientFor, resetPassword, rotateSecretFor, saveSisp, toggleClientFor, toggleCompany, updateClientFor, updateCompany } from "../../actions";
+import { createClientFor, deleteClientFor, resetPassword, rotateSecretFor, saveSisp, toggleClientFor, toggleCompany, updateClientFor, updateCompany } from "../../actions";
 
 type Company = { id: string; name: string; nif: string | null; email: string; phone: string | null; website: string | null; active: boolean };
 
@@ -22,6 +22,7 @@ const ACOES: Record<string, string> = {
   "integracao.editada": "Endereços da integração alterados",
   "integracao.ativada": "Integração ativada",
   "integracao.desativada": "Integração desativada",
+  "integracao.eliminada": "Integração eliminada",
   "sisp.configurado": "Credenciais SISP guardadas",
   "utilizador.criado": "Utilizador criado",
   "utilizador.ativado": "Utilizador ativado",
@@ -54,7 +55,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       </div>
       <Seccao title="Chaves de API" intro="O Client ID e o Client Secret que a plataforma da empresa usa para criar pagamentos. O segredo só aparece ao criar ou ao gerar um novo. Para corrigir um endereço, edite a integração: não crie outra.">
         <div className="mb-5 space-y-4">
-          {clients.map((k) => <Integracao key={k.id} c={k} update={updateClientFor.bind(null, id, k.id)} rotate={rotateSecretFor.bind(null, id, k.id)} toggle={toggleClientFor.bind(null, id, k.id, !k.active)} />)}
+          {clients.map((k) => <Integracao key={k.id} c={k} update={updateClientFor.bind(null, id, k.id)} rotate={rotateSecretFor.bind(null, id, k.id)} toggle={toggleClientFor.bind(null, id, k.id, !k.active)} remove={deleteClientFor.bind(null, id, k.id)} />)}
         </div>
         <Abrir label="Criar chaves de API" open={!clients.length}>
           <ActionForm action={createClientFor.bind(null, id)} submit="Criar chaves">
