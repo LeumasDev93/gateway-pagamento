@@ -1,0 +1,21 @@
+spring:
+  application.name: gateway-sisp
+  config.import: "optional:file:.env.local[.properties]"
+  datasource:
+    url: ${DATABASE_URL:}
+    username: ${DATABASE_USER:}
+    password: ${DATABASE_PASSWORD:}
+  jackson.mapper.allow-coercion-of-scalars: false
+server:
+  port: ${PORT:8080}
+  # Atrás de um proxy, definir "native" para obter o IP real do cliente
+  forward-headers-strategy: ${FORWARD_HEADERS:none}
+  shutdown: graceful
+management.endpoints.web.exposure.include: health
+gateway:
+  app-url: ${APP_URL}
+  encryption-key: ${ENCRYPTION_KEY}
+  painel-key: ${PAINEL_KEY}
+  gestor-email: ${GESTOR_EMAIL:}
+  gestor-password: ${GESTOR_PASSWORD:}
+  permitir-url-local: ${PERMITIR_URL_LOCAL:false}
