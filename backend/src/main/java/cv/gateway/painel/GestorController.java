@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/interno/gestor")
 public class GestorController {
+    private final CredenciaisSisp sispConfigs;
     private final JdbcClient db;
     private final Contas contas;
     private final Cripto cripto;
@@ -27,7 +28,8 @@ public class GestorController {
     private final Definicoes definicoes;
     private final UrlGuard urls;
 
-    public GestorController(JdbcClient db, Contas contas, Cripto cripto, Movimentos movimentos, Definicoes definicoes, UrlGuard urls) {
+    public GestorController(JdbcClient db, Contas contas, Cripto cripto, Movimentos movimentos, Definicoes definicoes, UrlGuard urls, CredenciaisSisp sispConfigs) {
+        this.sispConfigs = sispConfigs;
         this.db = db;
         this.contas = contas;
         this.cripto = cripto;
@@ -135,21 +137,9 @@ public class GestorController {
 
     @PutMapping("/empresas/{id}/sisp/{environment}")
     Resultado sisp(@RequestAttribute PainelUser painelUser, @PathVariable UUID id, @PathVariable String environment, @Valid @RequestBody Sisp body) {
-        if (!Set.of("teste", "producao").contains(environment)) throw new GatewayException(400, "Ambiente inválido.");
         String url = clean(body.initUrl());
         if (url != null) checkVinti4(url);
-        String code = clean(body.posAutCode());
-        String current = db.sql("SELECT pos_aut_code_enc FROM sisp_configs WHERE company_id = :c AND environment = :e").param("c", id).param("e", environment)
-                .query(String.class).optional().orElse(null);
-        if (code == null && current == null) throw new GatewayException(400, "Indique o código de autorização (posAutCode).");
-        found(db.sql("SELECT count(*) FROM companies WHERE id = :id").param("id", id).query(Integer.class).single());
-        db.sql("""
-                INSERT INTO sisp_configs (company_id, environment, pos_id, pos_aut_code_enc, merchant_id, init_url) VALUES (:c, :e, :pos, :code, :mid, :url)
-                ON CONFLICT (company_id, environment) DO UPDATE SET pos_id = EXCLUDED.pos_id, pos_aut_code_enc = EXCLUDED.pos_aut_code_enc,
-                  merchant_id = EXCLUDED.merchant_id, init_url = EXCLUDED.init_url, updated_at = now()""")
-                .param("c", id).param("e", environment).param("pos", body.posId()).param("code", code == null ? current : cripto.encrypt(code))
-                .param("mid", clean(body.merchantId())).param("url", url).update();
-        contas.audit(painelUser.id(), id, "sisp.configurado", environment + ", POS " + body.posId() + (code == null ? "" : ", código alterado"));
+        sispConfigs.save(painelUser.id(), id, environment, body.posId(), body.posAutCode(), body.merchantId(), url, false);
         return Resultado.of("Credenciais guardadas.");
     }
 
