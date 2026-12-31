@@ -1,5 +1,6 @@
 package cv.gateway.painel;
 
+import cv.gateway.config.Definicoes;
 import cv.gateway.config.GatewayException;
 import cv.gateway.pagamentos.PaymentService;
 import cv.gateway.seguranca.*;
@@ -20,13 +21,15 @@ public class ContaController {
     private final Limites limites;
     private final PaymentService payments;
     private final JdbcClient db;
+    private final Definicoes definicoes;
 
-    public ContaController(Contas contas, Tokens tokens, Limites limites, PaymentService payments, JdbcClient db) {
+    public ContaController(Contas contas, Tokens tokens, Limites limites, PaymentService payments, JdbcClient db, Definicoes definicoes) {
         this.contas = contas;
         this.tokens = tokens;
         this.limites = limites;
         this.payments = payments;
         this.db = db;
+        this.definicoes = definicoes;
     }
 
     public record Entrada(@NotBlank String email, @NotBlank String password) {}
@@ -39,6 +42,14 @@ public class ContaController {
         limites.check("login:ip:" + ip, 30, 900);
         limites.check("login:email:" + Cripto.sha256(email), 10, 900);
         return Map.of("token", contas.login(email, body.password()));
+    }
+
+    public record Endereco(String url) {}
+
+    /** Não é secreto: aparece na documentação da API. */
+    @GetMapping("/endereco")
+    Endereco publicUrl() {
+        return new Endereco(definicoes.publicUrl().orElse(null));
     }
 
     @GetMapping("/conta")

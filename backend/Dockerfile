@@ -9,6 +9,8 @@ FROM eclipse-temurin:21-jre-alpine
 RUN addgroup -S gateway && adduser -S gateway -G gateway
 WORKDIR /app
 COPY --from=build /src/target/gateway-sisp.jar app.jar
+# No terminal do contentor: criar-gestor email@exemplo.cv
+RUN printf '#!/bin/sh\nexec java -jar /app/app.jar criar-gestor "$@"\n' > /usr/local/bin/criar-gestor && chmod 755 /usr/local/bin/criar-gestor
 USER gateway
 ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75"
 EXPOSE 8080

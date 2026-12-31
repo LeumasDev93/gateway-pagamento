@@ -1,11 +1,13 @@
+import { get } from "@/lib/backend";
+
 export const metadata = { title: "Documentação da API" };
 export const dynamic = "force-dynamic";
 
 const Code = ({ children }: { children: string }) => <pre className="codigo">{children}</pre>;
 const H = ({ children }: { children: React.ReactNode }) => <h2 className="pt-4 text-xl font-semibold">{children}</h2>;
 
-export default function Docs() {
-  const base = (process.env.API_PUBLIC_URL || "http://localhost:8080").replace(/\/+$/, "");
+export default async function Docs() {
+  const base = (await get<{ url: string | null }>("/endereco")).url ?? "https://ENDERECO-DA-API";
   return (
     <main className="mx-auto max-w-3xl space-y-4 px-4 py-10 leading-relaxed">
       <h1 className="text-3xl font-semibold">API do Gateway SISP</h1>

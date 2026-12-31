@@ -1,6 +1,6 @@
 package cv.gateway.sisp;
 
-import cv.gateway.config.GatewayProperties;
+import cv.gateway.config.Definicoes;
 import cv.gateway.seguranca.Cripto;
 import java.util.Map;
 import java.util.Optional;
@@ -22,12 +22,12 @@ public class SispConfigs {
 
     private final JdbcClient db;
     private final Cripto cripto;
-    private final GatewayProperties props;
+    private final Definicoes definicoes;
 
-    public SispConfigs(JdbcClient db, Cripto cripto, GatewayProperties props) {
+    public SispConfigs(JdbcClient db, Cripto cripto, Definicoes definicoes) {
         this.db = db;
         this.cripto = cripto;
-        this.props = props;
+        this.definicoes = definicoes;
     }
 
     /** Em teste, sem credenciais, usa o simulador. Em produção nunca há simulador. */
@@ -49,6 +49,6 @@ public class SispConfigs {
     }
 
     private Config simulator() {
-        return new Config(true, "90000000", SIMULATOR_CODE, null, props.appUrl() + "/api/simulador");
+        return new Config(true, "90000000", SIMULATOR_CODE, null, definicoes.requirePublicUrl() + "/api/simulador");
     }
 }

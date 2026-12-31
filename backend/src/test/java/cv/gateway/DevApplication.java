@@ -4,13 +4,12 @@ import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import org.springframework.boot.SpringApplication;
 
 /** Desenvolvimento: mvn spring-boot:test-run. Usa um PostgreSQL embutido, guardado em .postgres/. */
 public class DevApplication {
     public static void main(String[] args) throws Exception {
         if (System.getenv("DATABASE_URL") == null) System.setProperty("DATABASE_URL", database(Path.of(".postgres").toAbsolutePath()));
-        SpringApplication.run(GatewayApplication.class, args);
+        GatewayApplication.main(args);
     }
 
     /** Se a aplicação foi fechada à força, o PostgreSQL ficou a correr: volta a usá-lo. */

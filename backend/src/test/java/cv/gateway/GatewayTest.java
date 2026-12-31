@@ -4,8 +4,11 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import com.sun.net.httpserver.HttpServer;
 import cv.gateway.pagamentos.PaymentService;
+import cv.gateway.painel.CriarGestor;
 import cv.gateway.seguranca.Cripto;
 import cv.gateway.webhooks.WebhookService;
+import java.io.ByteArrayOutputStream;
+import java.io.PrintStream;
 import java.net.*;
 import java.net.http.*;
 import java.nio.charset.StandardCharsets;
@@ -34,7 +37,7 @@ class GatewayTest {
     static final int PORT = 18080;
     static final String BASE = "http://localhost:" + PORT;
     static final String PAINEL_KEY = Cripto.token(32);
-    static final String MANAGER_PASSWORD = Cripto.token(16);
+    static String databaseUrl;
     static final List<String[]> hooks = new CopyOnWriteArrayList<>();
     static final AtomicInteger hookStatus = new AtomicInteger(200);
     static HttpServer receiver;
@@ -46,14 +49,14 @@ class GatewayTest {
         try (var c = DriverManager.getConnection(url); var st = c.createStatement()) {
             st.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public");
         }
-        r.add("spring.datasource.url", () -> url);
+        // No formato do Coolify, para testar a ligação real com esse URL
+        String server = url.replaceFirst("jdbc:postgresql://([^/]+)/.*", "$1");
+        databaseUrl = "postgres://postgres:qualquer@" + server + "/postgres";
+        r.add("spring.datasource.url", () -> databaseUrl);
         r.add("spring.config.import", () -> "");
         r.add("server.port", () -> PORT);
-        r.add("gateway.app-url", () -> BASE);
         r.add("gateway.encryption-key", () -> Base64.getEncoder().encodeToString(Cripto.bytes(32)));
         r.add("gateway.painel-key", () -> PAINEL_KEY);
-        r.add("gateway.gestor-email", () -> "gestor@gateway.test");
-        r.add("gateway.gestor-password", () -> MANAGER_PASSWORD);
         r.add("gateway.permitir-url-local", () -> true);
     }
 
@@ -129,6 +132,40 @@ class GatewayTest {
         c.token = ok(send("POST", "/api/v1/authorize", Map.of("clientId", c.clientId, "clientSecret", c.secret))).get("accessToken").asString();
     }
 
+    /** Corre o comando e devolve a palavra-passe provisória que ele mostra. */
+    static String command(int exit, String... args) {
+        var out = new ByteArrayOutputStream();
+        PrintStream original = System.out;
+        System.setOut(new PrintStream(out, true, StandardCharsets.UTF_8));
+        try {
+            assertEquals(exit, CriarGestor.run(databaseUrl, args));
+        } finally {
+            System.setOut(original);
+        }
+        var m = Pattern.compile("provisória: (\\S+)").matcher(out.toString(StandardCharsets.UTF_8));
+        return m.find() ? m.group(1) : null;
+    }
+
+    String newManager(String email) {
+        String temporary = command(0, email);
+        String session = login(email, temporary);
+        assertEquals(403, painel(session, "GET", "/gestor/empresas", null).status(), "tem de mudar a palavra-passe");
+        return ok(painel(session, "POST", "/conta/senha", Map.of("atual", temporary, "nova", Cripto.token(16)))).get("token").asString();
+    }
+
+    @Test
+    void comandoCriarGestor() {
+        command(2);
+        command(2, "sem-arroba");
+        command(1, "admin@" + ok(painel(a.session, "GET", "/conta", null)).get("companyName").asString() + ".test");
+        String session = newManager("outro@gateway.test");
+        assertEquals(200, painel(session, "GET", "/gestor/empresas", null).status());
+        assertNotNull(command(0, " OUTRO@gateway.test "));
+        assertEquals(401, painel(session, "GET", "/gestor/empresas", null).status(), "repor a palavra-passe termina as sessões");
+        assertEquals(200, painel(manager, "GET", "/gestor/empresas", null).status());
+        assertEquals(403, painel(a.session, "PUT", "/gestor/definicoes", Map.of("url", BASE)).status());
+    }
+
     @BeforeEach
     void setup() throws Exception {
         if (manager != null) return;
@@ -139,7 +176,12 @@ class GatewayTest {
             x.close();
         });
         receiver.start();
-        manager = login("gestor@gateway.test", MANAGER_PASSWORD);
+        manager = newManager("gestor@gateway.test");
+        assertTrue(ok(painel("", "GET", "/endereco", null)).get("url").isNull());
+        for (String url : List.of("http://gateway.test", "https://gateway.test/api", "https://gateway.test?x=1", "gateway.test", ""))
+            assertEquals(400, painel(manager, "PUT", "/gestor/definicoes", Map.of("url", url)).status(), url);
+        ok(painel(manager, "PUT", "/gestor/definicoes", Map.of("url", BASE + "/")));
+        assertEquals(BASE, ok(painel("", "GET", "/endereco", null)).get("url").asString());
         a = company("alfa");
         b = company("beta");
     }
