@@ -10,6 +10,8 @@ export function ActionForm({
   children,
   submit,
   secondary,
+  large,
+  pendingLabel = "A guardar…",
   confirm,
   className = "space-y-3",
 }: {
@@ -17,6 +19,8 @@ export function ActionForm({
   children?: React.ReactNode;
   submit: string;
   secondary?: boolean;
+  large?: boolean;
+  pendingLabel?: string;
   confirm?: string;
   className?: string;
 }) {
@@ -38,8 +42,8 @@ export function ActionForm({
       }}
     >
       {children}
-      <button className={secondary ? "btn-sec" : "btn"} disabled={pending}>
-        {pending ? "A guardar…" : submit}
+      <button className={large ? "btn-g" : secondary ? "btn-sec" : "btn"} disabled={pending}>
+        {pending ? pendingLabel : submit}
       </button>
       {state?.error && <p role="alert" className="text-sm text-red-700">{state.error}</p>}
       {state?.ok && <p role="status" className="text-sm text-green-800">{state.ok}</p>}
