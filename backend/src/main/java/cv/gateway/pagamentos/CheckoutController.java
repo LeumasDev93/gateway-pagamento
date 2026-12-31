@@ -2,6 +2,7 @@ package cv.gateway.pagamentos;
 
 import cv.gateway.config.GatewayException;
 import cv.gateway.config.Definicoes;
+import cv.gateway.portal360.Monitor360;
 import cv.gateway.seguranca.Cripto;
 import cv.gateway.sisp.Fingerprint;
 import cv.gateway.sisp.SispConfigs;
@@ -57,6 +58,7 @@ public class CheckoutController {
                     + Html.form("f", form.url(), form.fields(), "<button class=\"primary\">Continuar para o pagamento</button>") + "<script>document.getElementById('f').submit()</script>");
         } catch (GatewayException e) {
             log.error("Checkout {}: {}", reference, e.getMessage());
+            Monitor360.erro(e);
             return Html.message(503, "Pagamento indisponível", "Não foi possível abrir o pagamento. Tente mais tarde.");
         }
     }
@@ -71,6 +73,7 @@ public class CheckoutController {
             return redirect(payments.merchantReturnUrl(p));
         } catch (RuntimeException e) {
             log.error("Erro no retorno SISP {}", reference, e);
+            Monitor360.erro(e);
             return Html.message(500, "Erro ao confirmar", "Não foi possível confirmar o pagamento. Contacte a loja antes de tentar de novo.");
         }
     }
