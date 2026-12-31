@@ -113,7 +113,7 @@ export function Destaque({ rotulo, titulo, children }: { rotulo: string; titulo:
       <span aria-hidden="true" className="absolute -top-24 -left-10 h-56 w-56 rounded-full bg-marca/60 blur-2xl" />
       <div className="relative grid items-center gap-6 lg:grid-cols-[minmax(0,1fr)_auto]">
         <div className="min-w-0"><p className="text-[13px] font-bold tracking-wider text-white/70 uppercase">{rotulo}</p><p className="mt-2 max-w-2xl text-lg leading-snug font-semibold text-balance">{titulo}</p></div>
-        {children && <dl className="grid grid-cols-2 gap-3 sm:flex">{children}</dl>}
+        {children && <dl className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap">{children}</dl>}
       </div>
     </section>
   );

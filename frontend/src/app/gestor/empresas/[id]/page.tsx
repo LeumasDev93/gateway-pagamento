@@ -4,7 +4,7 @@ import { Abrir } from "@/components/Abrir";
 import { ActionForm } from "@/components/ActionForm";
 import { Integracao, type Cliente } from "@/components/Integracao";
 import { SispForm, type SispConfig } from "@/components/SispForm";
-import { Field, Pessoa, Ponto, Seccao, Select, Topo } from "@/components/ui";
+import { Destaque, Field, Numero, Pessoa, Seccao, Select, Topo } from "@/components/ui";
 import { get } from "@/lib/backend";
 import type { PanelUser } from "@/lib/types";
 import { dateTime, isUuid } from "@/lib/util";
@@ -40,17 +40,23 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
     users: PanelUser[];
     log: { name: string | null; action: string; detail: string | null; createdAt: string }[];
   }>(`/gestor/empresas/${id}`);
+  const producao = configs.find((x) => x.environment === "producao");
   return (
     <>
       <Topo title={c.name} back={["/gestor/empresas", "Empresas"]}>
         <div className="flex flex-wrap items-center gap-3">
-          <Ponto ok={c.active}>{c.active ? "Ativa" : "Suspensa"}</Ponto>
           <Link className="btn-sec" href={`/gestor/pagamentos?empresa=${id}`}>Ver movimentos</Link>
           <ActionForm key={String(c.active)} action={toggleCompany.bind(null, id, !c.active)} submit={c.active ? "Suspender" : "Ativar"} secondary danger={c.active} className="flex flex-wrap items-center gap-3"
             confirm={c.active ? "A empresa deixa de poder entrar e de receber pagamentos. Suspender?" : undefined} />
         </div>
       </Topo>
-      <div className="grid items-start gap-6 lg:grid-cols-2">
+      <Destaque rotulo="Ficha da empresa" titulo={<>{c.email}{c.nif && <span className="font-normal text-white/75"> · NIF {c.nif}</span>}</>}>
+        <Numero rotulo="Estado" valor={c.active ? "Ativa" : "Suspensa"} />
+        <Numero rotulo="SISP produção" valor={producao ? "Configurado" : "Por configurar"} nota={producao ? `POS ${producao.posId}` : undefined} />
+        <Numero rotulo="Chaves ativas" valor={clients.filter((k) => k.active).length} nota={`de ${clients.length}`} />
+        <Numero rotulo="Utilizadores" valor={users.filter((u) => u.active).length} nota={`de ${users.length}`} />
+      </Destaque>
+      <div className="grid items-start gap-5 lg:grid-cols-2">
         {(["producao", "teste"] as const).map((env) => <SispForm key={env} env={env} config={configs.find((x) => x.environment === env)} action={saveSisp.bind(null, id, env)} />)}
       </div>
       <Seccao icone="chave" title="Chaves de API" intro="O Client ID e o Client Secret que a plataforma da empresa usa para criar pagamentos. O segredo só aparece ao criar ou ao gerar um novo. Para corrigir um endereço, edite a integração: não crie outra.">
@@ -77,7 +83,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           ))}
         </ul>
       </Seccao>
-      <Seccao title="Dados da empresa">
+      <Seccao icone="ligacao" title="Dados da empresa" intro="Aparecem no recibo do cliente.">
         <ActionForm action={updateCompany.bind(null, id)} submit="Guardar dados">
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             <Field label="Nome" name="nome" defaultValue={c.name} required />
@@ -88,14 +94,15 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           </div>
         </ActionForm>
       </Seccao>
-      <Seccao title="Registo de ações" intro="As últimas 20 alterações feitas nesta empresa.">
+      <Seccao icone="voltar" title="Registo de ações" intro="As últimas 20 alterações feitas nesta empresa.">
         {log.length ? (
-          <ul className="divide-y divide-linha border-y border-linha text-[15px]">{log.map((l, i) => (
-            <li key={i} className="grid gap-x-6 gap-y-0.5 py-3 sm:grid-cols-[8.5rem_minmax(0,1fr)]">
+          <ol className="relative space-y-1 before:absolute before:inset-y-3 before:left-[7px] before:w-px before:bg-linha">{log.map((l, i) => (
+            <li key={i} className="relative grid gap-x-6 gap-y-0.5 rounded-xl py-2.5 pr-3 pl-8 text-[15px] hover:bg-fundo sm:grid-cols-[9rem_minmax(0,1fr)]">
+              <i aria-hidden="true" className="absolute top-4 left-0.5 h-3 w-3 rounded-full border-2 border-white bg-marca ring-1 ring-linha" />
               <span className="text-sm text-suave tabular-nums sm:text-[15px]">{dateTime(l.createdAt)}</span>
               <span className="break-words"><strong className="font-semibold">{ACOES[l.action] ?? l.action}</strong>{l.detail && !isUuid(l.detail) && <>: {l.detail.replace(/\bproducao\b/g, "produção")}</>}<span className="text-suave"> · {l.name ?? "Sistema"}</span></span>
             </li>
-          ))}</ul>
+          ))}</ol>
         ) : <p className="text-suave">Ainda sem ações registadas.</p>}
       </Seccao>
     </>

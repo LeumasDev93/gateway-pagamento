@@ -1,58 +1,45 @@
 import Link from "next/link";
 import { Abrir } from "@/components/Abrir";
 import { ActionForm } from "@/components/ActionForm";
-import { Field, Ponto, Topo } from "@/components/ui";
+import { Destaque, Estado, Field, Numero, Topo } from "@/components/ui";
 import { get } from "@/lib/backend";
 import { money } from "@/lib/util";
 import { createCompany } from "../actions";
 
 type Linha = { id: string; name: string; active: boolean; teste: boolean; producao: boolean; total: number };
 
-const Estado = ({ c }: { c: Linha }) => <Ponto ok={c.active}>{c.active ? "Ativa" : "Suspensa"}</Ponto>;
-const Producao = ({ c }: { c: Linha }) => <Ponto ok={c.producao}>{c.producao ? "Configurado" : "Por configurar"}</Ponto>;
-const Teste = ({ c }: { c: Linha }) => <Ponto ok={c.teste}>{c.teste ? "Configurado" : "Simulador"}</Ponto>;
-
 export default async function Page() {
   const companies = await get<Linha[]>("/gestor/empresas");
   return (
     <>
       <Topo title="Empresas" />
+      <Destaque rotulo="Empresas no gateway" titulo="Abra uma empresa para configurar as credenciais SISP, criar chaves de API e gerir os utilizadores.">
+        <Numero rotulo="Ativas" valor={companies.filter((c) => c.active).length} nota={`de ${companies.length}`} />
+        <Numero rotulo="Com SISP de produção" valor={companies.filter((c) => c.producao).length} />
+        <Numero rotulo="Recebido em produção" valor={money(companies.reduce((n, c) => n + c.total, 0))} />
+      </Destaque>
       {companies.length ? (
-        <>
-          <p className="text-suave">Abra uma empresa para configurar as credenciais SISP, criar chaves de API e gerir os utilizadores.</p>
-          <ul className="space-y-3 md:hidden">
-            {companies.map((c) => (
-              <li key={c.id} className="card space-y-3">
-                <div className="flex items-start justify-between gap-3"><strong className="min-w-0 text-lg leading-snug break-words">{c.name}</strong><Estado c={c} /></div>
-                <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-[15px]">
-                  <dt className="text-suave">SISP produção</dt><dd><Producao c={c} /></dd>
-                  <dt className="text-suave">SISP teste</dt><dd><Teste c={c} /></dd>
-                  <dt className="text-suave">Recebido</dt><dd className="font-bold tabular-nums">{money(c.total)}</dd>
-                </dl>
-                <Link className="btn w-full" href={`/gestor/empresas/${c.id}`}>Configurar</Link>
-              </li>
-            ))}
-          </ul>
-          <div className="relative hidden overflow-x-auto rounded-xl border border-linha bg-white px-5 pb-1 md:block">
-            <table className="tabela border-t-0">
-              <thead><tr><th>Empresa</th><th>SISP produção</th><th className="hidden min-[1150px]:table-cell">SISP teste</th><th className="text-right">Recebido em produção</th><th><span className="sr-only">Ações</span></th></tr></thead>
-              <tbody>
-                {companies.map((c) => (
-                  <tr key={c.id}>
-                    <td className="w-full min-w-[11rem] font-semibold">
-                      <Link className="ligacao" href={`/gestor/empresas/${c.id}`}>{c.name}</Link>
-                      {!c.active && <span className="etiqueta ml-2 bg-slate-200 text-slate-700">Suspensa</span>}
-                    </td>
-                    <td><Producao c={c} /></td>
-                    <td className="hidden min-[1150px]:table-cell"><Teste c={c} /></td>
-                    <td className="text-right font-bold whitespace-nowrap tabular-nums">{money(c.total)}</td>
-                    <td className="w-px text-right"><Link className="btn-sec" href={`/gestor/empresas/${c.id}`} aria-label={`Configurar ${c.name}`}>Configurar</Link></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </>
+        <ul className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+          {companies.map((c) => (
+            <li key={c.id} className={`flex min-w-0 flex-col rounded-3xl border border-linha bg-white p-5 ${c.active ? "" : "opacity-80"}`}>
+              <div className="flex items-start gap-3.5">
+                <span aria-hidden="true" className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-tinta text-lg font-extrabold text-ouro">{c.name.trim().slice(0, 2).toUpperCase()}</span>
+                <div className="min-w-0 flex-1">
+                  <h2 className="!text-lg leading-snug break-words"><Link className="hover:underline" href={`/gestor/empresas/${c.id}`}>{c.name}</Link></h2>
+                  <p className="mt-1.5"><Estado ok={c.active}>{c.active ? "Ativa" : "Suspensa"}</Estado></p>
+                </div>
+              </div>
+              <dl className="mt-5 grid grid-cols-2 gap-2.5 text-sm">
+                <div className="rounded-2xl bg-fundo px-3.5 py-3"><dt className="text-suave">SISP produção</dt><dd className="mt-1 font-bold">{c.producao ? "Configurado" : "Por configurar"}</dd></div>
+                <div className="rounded-2xl bg-fundo px-3.5 py-3"><dt className="text-suave">SISP teste</dt><dd className="mt-1 font-bold">{c.teste ? "Configurado" : "Simulador"}</dd></div>
+              </dl>
+              <div className="mt-auto flex items-end justify-between gap-3 pt-5">
+                <p className="min-w-0"><span className="block text-sm text-suave">Recebido em produção</span><strong className="text-lg whitespace-nowrap tabular-nums">{money(c.total)}</strong></p>
+                <Link className="btn" href={`/gestor/empresas/${c.id}`} aria-label={`Configurar ${c.name}`}>Configurar</Link>
+              </div>
+            </li>
+          ))}
+        </ul>
       ) : <p className="vazio">Ainda não há empresas. Crie a primeira abaixo.</p>}
       <Abrir label="Nova empresa" open={!companies.length}>
         <ActionForm action={createCompany} submit="Criar empresa" className="space-y-6">
