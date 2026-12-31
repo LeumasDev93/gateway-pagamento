@@ -7,7 +7,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.util.HtmlUtils;
 
 /** Páginas simples do checkout, vistas pelo cliente final. */
-final class Html {
+public final class Html {
     private Html() {}
 
     static String esc(String v) {
@@ -24,7 +24,7 @@ final class Html {
                 button.primary{background:#0b5c73;border-color:#0b5c73;color:#fff}</style></head><body><main>%s</main></body></html>""".formatted(esc(title), body));
     }
 
-    static ResponseEntity<String> message(int status, String title, String text) {
+    public static ResponseEntity<String> message(int status, String title, String text) {
         return page(status, title, "<h1>" + esc(title) + "</h1><p>" + esc(text) + "</p>");
     }
 

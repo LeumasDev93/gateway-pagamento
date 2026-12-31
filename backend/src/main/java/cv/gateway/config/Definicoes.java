@@ -14,7 +14,7 @@ public class Definicoes {
     }
 
     public Optional<String> publicUrl() {
-        return db.sql("SELECT public_url FROM settings").query(String.class).optional();
+        return db.sql("SELECT public_url FROM settings WHERE public_url IS NOT NULL").query(String.class).optional();
     }
 
     /** Endereço público da API: links de checkout e retorno do SISP. */
@@ -24,5 +24,27 @@ public class Definicoes {
 
     public void savePublicUrl(String url) {
         db.sql("INSERT INTO settings (public_url) VALUES (:u) ON CONFLICT (id) DO UPDATE SET public_url = EXCLUDED.public_url, updated_at = now()").param("u", url).update();
+    }
+
+    /** Ligação ao Portal 360. As chaves de monitorização vêm cifradas. */
+    public record Portal(String portalUrl, String portalAppPainel, String portalAppApi, String chavePainelEnc, String chaveApiEnc) {
+        /** Não mostrar as chaves nos registos. */
+        @Override
+        public String toString() {
+            return portalUrl + " " + portalAppPainel + " " + portalAppApi;
+        }
+    }
+
+    public Portal portal() {
+        return db.sql("SELECT portal_url, portal_app_painel, portal_app_api, chave_painel_enc, chave_api_enc FROM settings").query(Portal.class).optional()
+                .orElse(new Portal(null, null, null, null, null));
+    }
+
+    public void savePortal(Portal p) {
+        db.sql("""
+                INSERT INTO settings (portal_url, portal_app_painel, portal_app_api, chave_painel_enc, chave_api_enc) VALUES (:url, :painel, :api, :cp, :ca)
+                ON CONFLICT (id) DO UPDATE SET portal_url = EXCLUDED.portal_url, portal_app_painel = EXCLUDED.portal_app_painel, portal_app_api = EXCLUDED.portal_app_api,
+                  chave_painel_enc = EXCLUDED.chave_painel_enc, chave_api_enc = EXCLUDED.chave_api_enc, updated_at = now()""")
+                .param("url", p.portalUrl()).param("painel", p.portalAppPainel()).param("api", p.portalAppApi()).param("cp", p.chavePainelEnc()).param("ca", p.chaveApiEnc()).update();
     }
 }
