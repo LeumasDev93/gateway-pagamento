@@ -154,6 +154,22 @@ class GatewayTest {
     }
 
     @Test
+    void swagger() {
+        var doc = ok(send("GET", "/openapi", null));
+        assertEquals(Set.of("/api/v1/authorize", "/api/v1/pagamentos", "/api/v1/pagamentos/intencao/compras", "/api/v1/pagamentos/intencao/{reference}",
+                "/api/v1/pagamentos/intencao/referencia/{merchantRef}", "/api/v1/pagamentos/validar-hmac"), Set.copyOf(doc.get("paths").propertyNames()), "nunca mostra /interno");
+        for (var path : doc.get("paths")) for (var op : path) {
+            assertFalse(op.path("summary").asString("").isEmpty());
+            for (var p : op.path("parameters")) assertNotEquals("apiClient", p.get("name").asString());
+        }
+        assertEquals(0, doc.at("/paths/~1api~1v1~1authorize/post/security").size());
+        assertEquals(8, doc.at("/components/schemas/NovoPagamento/required").size());
+        assertEquals("pagamento.pago", doc.at("/webhooks/Pagamento atualizado/post/requestBody/content/application~1json/schema/properties/event/example").asString());
+        assertEquals(302, send("GET", "/swagger", null).status());
+        assertEquals(200, send("GET", "/swagger-ui/index.html", null).status());
+    }
+
+    @Test
     void comandoCriarGestor() {
         command(2);
         command(2, "sem-arroba");

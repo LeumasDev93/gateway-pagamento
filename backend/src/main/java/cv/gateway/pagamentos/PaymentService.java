@@ -6,6 +6,7 @@ import cv.gateway.seguranca.ApiClient;
 import cv.gateway.seguranca.Cripto;
 import cv.gateway.sisp.Fingerprint;
 import cv.gateway.sisp.SispConfigs;
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -48,7 +49,15 @@ public class PaymentService {
         this.json = json;
     }
 
-    public record Intent(BigDecimal amount, String currency, UUID reference, String status, String createdAt, String sessionId, String checkoutUrl) {}
+    @Schema(name = "PagamentoCriado")
+    public record Intent(
+            @Schema(example = "1500.00") BigDecimal amount,
+            @Schema(example = "CVE") String currency,
+            @Schema(description = "Referência do gateway. Guarde-a com a encomenda", example = "3bd7c1f0-6a52-4c0e-9d1f-2f6b8f0c9a11") UUID reference,
+            @Schema(example = "PENDENTE") String status,
+            @Schema(description = "Data em UTC", format = "date-time", example = "2027-01-15T10:30:00Z") String createdAt,
+            @Schema(description = "Já incluída no checkoutUrl", example = "f7fc5ec6-ad86-49b5-96a1-7bb886db665f") String sessionId,
+            @Schema(description = "Redirecione o cliente para aqui", example = "https://api.exemplo.cv/pagamento/checkout/3bd7c1f0-6a52-4c0e-9d1f-2f6b8f0c9a11?sessionId=f7fc5ec6-ad86-49b5-96a1-7bb886db665f") String checkoutUrl) {}
 
     public record SispForm(String url, Map<String, String> fields) {}
 
