@@ -42,9 +42,48 @@ Em teste, uma empresa sem credenciais SISP usa o simulador. Em produção não h
 Swagger em `/swagger` no backend (OpenAPI em `/openapi`), só com a API das empresas. O guia com exemplos está em `/docs`, nos painéis.
 Os textos estão nas anotações do `ApiController` e em `OpenApiConfig`.
 
+## Portal 360
+
+O gestor entra pelo Portal 360 e o portal monitoriza os painéis e a API como duas aplicações. Não há variáveis de ambiente novas:
+o endereço do portal, os códigos das aplicações e as chaves de monitorização ficam em **Definições → Portal 360**
+(as chaves são cifradas com a `ENCRYPTION_KEY` e nunca voltam a ser mostradas).
+
+1. **Registar no portal** (Registo de aplicações → Registar aplicação). Os valores exatos aparecem em **Definições → Portal 360**:
+
+   | | Painéis | API |
+   |---|---|---|
+   | Código (à escolha) | `gateway-painel` | `gateway-api` |
+   | Endereço da aplicação | o domínio dos painéis | o domínio da API |
+   | URL de callback | `<painéis>/api/auth/sso/callback` | o domínio da API (não é usado) |
+   | Papéis | `admin` | `admin` |
+   | Aplicação ativa | sim | não, para não aparecer como cartão |
+
+   Em **Utilizadores**, dar o papel `admin` nos painéis a quem gere o gateway. Os super administradores do portal entram sempre.
+   Em **Monitorização → (aplicação) → Configuração**, escrever o URL base e o caminho de saúde (`/api/saude` nos painéis,
+   `/actuator/health` na API), **Guardar e verificar**, e **Gerar chave**. Copiar as duas chaves: só aparecem uma vez.
+2. **Configurar no gateway**, em **Definições → Portal 360**: o endereço do portal (igual ao `PORTAL_URL` do portal), os dois códigos e as duas chaves.
+3. **Confirmar**: as duas linhas «Monitorização» passam a **Ligada**; depois de sair, o ecrã de entrada mostra **Entrar com o Portal 360**;
+   no portal, a Monitorização mostra as duas aplicações no ar e, passado um minuto, os pedidos de cada uma.
+
+Como funciona:
+
+- O browser só leva o código de uso único do portal até ao backend. É o backend que o troca pelo token e valida a assinatura (chaves
+  públicas do portal), o emissor, a aplicação a que se destina, a validade e o papel, antes de abrir a sessão de gestor.
+- As empresas continuam a entrar com email e palavra-passe. Um email que já pertence a uma empresa nunca entra como gestor pelo portal.
+- A primeira entrada pelo portal cria a conta de gestor, sem palavra-passe. O comando `criar-gestor` continua a ser a entrada de emergência
+  (por exemplo, com o portal em baixo) e também serve para dar uma palavra-passe a uma conta criada pelo portal.
+- A monitorização nunca fica no caminho de um pagamento: os pedidos só escrevem numa fila em memória, e o envio é feito à parte, de 15 em 15
+  segundos, com limite de tempo. Se o portal não responder, os dados desse intervalo perdem-se e fica a última configuração conhecida.
+- Ao portal chegam só o método, o padrão da rota (por exemplo `/pagamento/checkout/{reference}`), o código de resposta, o tempo e,
+  nos erros, o tipo do erro. Nunca endereços reais, parâmetros, corpos, emails, cartões, tokens ou chaves.
+- Em manutenção ou com endpoints bloqueados no portal, continuam a funcionar o retorno do SISP (`/webhook/sisp/pagamentos/retorno/**`),
+  a saúde, a entrada e o painel do gestor. A manutenção da aplicação da API para a API pública, o checkout e os dados dos painéis das
+  empresas; a dos painéis para os painéis das empresas, o recibo e a documentação.
+
 ## Testes
 
-`mvn test` na pasta `backend/`: fluxo completo por HTTP com PostgreSQL real, assinaturas SISP e isolamento entre empresas.
+`mvn test` na pasta `backend/`: fluxo completo por HTTP com PostgreSQL real, assinaturas SISP e isolamento entre empresas; e a entrada
+e a monitorização do Portal 360 contra um portal simulado (token válido, inválido, expirado, de outra aplicação, sem permissão e contas de empresa).
 
 ## Produção
 

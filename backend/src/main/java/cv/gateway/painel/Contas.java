@@ -45,6 +45,23 @@ public class Contas {
         return tokens.issue(Tokens.Kind.PAINEL, userId, 12 * 3600);
     }
 
+    /**
+     * Sessão de gestor para quem o Portal 360 já autenticou e autorizou. Nunca entra numa conta de empresa.
+     * A conta criada aqui não tem palavra-passe utilizável: só entra pelo portal, ou depois do comando criar-gestor.
+     */
+    public String loginSso(String email, String name, int seconds) {
+        record Row(UUID id, String role, boolean active) {}
+        String unusable = encoder.encode(Cripto.token(32));
+        boolean created = db.sql("INSERT INTO users (role, name, email, password_hash) VALUES ('GESTOR', :n, :e, :p) ON CONFLICT (email) DO NOTHING")
+                .param("n", name).param("e", email).param("p", unusable).update() > 0;
+        var row = db.sql("SELECT id, role, active FROM users WHERE email = :e").param("e", email).query(Row.class).single();
+        if (!row.role().equals("GESTOR")) throw new GatewayException(409, "Este email já pertence a um utilizador de uma empresa.");
+        if (!row.active()) throw new GatewayException(403, "Conta desativada.");
+        if (created) audit(row.id(), null, "gestor.criado", "Portal 360");
+        audit(row.id(), null, "gestor.entrada", "Portal 360");
+        return tokens.issue(Tokens.Kind.PAINEL, row.id(), Math.min(seconds, 12 * 3600), true);
+    }
+
     /** Termina todas as outras sessões e devolve uma nova. */
     public String changePassword(UUID userId, String current, String next) {
         checkPassword(next);

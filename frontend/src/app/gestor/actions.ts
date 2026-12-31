@@ -13,6 +13,12 @@ export async function saveSettings(_: ActionState, d: FormData) {
   return result;
 }
 
+export async function savePortal(_: ActionState, d: FormData) {
+  const result = await send("PUT", "/gestor/portal", pick(d, "url", "appPainel", "appApi", "chavePainel", "chaveApi"));
+  revalidatePath("/gestor", "layout");
+  return result;
+}
+
 async function run(method: "POST" | "PUT", path: string, body?: unknown) {
   const result = await send(method, `/gestor/empresas${path}`, body);
   revalidatePath("/gestor", "layout");

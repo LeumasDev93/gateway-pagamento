@@ -16,7 +16,7 @@ export function Shell({ user, title, links, children }: { user: User; title: str
         </div>
         <nav className="flex gap-1 overflow-x-auto [scrollbar-width:none] px-2 py-3 lg:mt-6 lg:flex-1 lg:flex-col lg:overflow-visible lg:px-3 lg:py-0"><NavLinks links={links} /></nav>
         <div className="flex items-center justify-between gap-3 border-t border-white/15 px-5 py-2 text-sm lg:px-6 lg:pt-4 lg:pb-0">
-          <Link href="/senha" title="Mudar palavra-passe" className="min-w-0 truncate py-2 hover:underline">{user.name}</Link>
+          {user.sso ? <span className="min-w-0 truncate py-2">{user.name}</span> : <Link href="/senha" title="Mudar palavra-passe" className="min-w-0 truncate py-2 hover:underline">{user.name}</Link>}
           <form action={logout}><button className="cursor-pointer rounded-md px-2 py-2 font-semibold hover:bg-white/10">Sair</button></form>
         </div>
       </header>

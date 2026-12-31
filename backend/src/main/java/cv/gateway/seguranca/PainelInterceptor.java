@@ -30,13 +30,14 @@ public class PainelInterceptor implements HandlerInterceptor {
     public boolean preHandle(HttpServletRequest req, HttpServletResponse res, Object handler) {
         if (!Cripto.equal(req.getHeader("X-Painel-Key"), props.painelKey())) throw new GatewayException(404, "Não encontrado.");
         String path = req.getServletPath();
-        if (path.equals("/interno/entrar") || path.equals("/interno/endereco") || path.startsWith("/interno/recibo/")) return true;
+        if (path.equals("/interno/entrar") || path.equals("/interno/endereco") || path.equals("/interno/monitor") || path.equals("/interno/sso") || path.startsWith("/interno/sso/") || path.startsWith("/interno/recibo/")) return true;
 
-        PainelUser user = tokens.resolve(Tokens.Kind.PAINEL, req.getHeader("Authorization"))
-                .flatMap(id -> db.sql("""
-                        SELECT u.id, u.company_id, c.name AS company_name, u.role, u.name, u.email, u.must_change
+        PainelUser user = tokens.session(Tokens.Kind.PAINEL, req.getHeader("Authorization"))
+                .flatMap(s -> db.sql("""
+                        SELECT u.id, u.company_id, c.name AS company_name, u.role, u.name, u.email,
+                          u.must_change AND NOT CAST(:sso AS boolean) AS must_change, CAST(:sso AS boolean) AS sso
                         FROM users u LEFT JOIN companies c ON c.id = u.company_id
-                        WHERE u.id = :id AND u.active AND (u.company_id IS NULL OR c.active)""").param("id", id).query(PainelUser.class).optional())
+                        WHERE u.id = :id AND u.active AND (u.company_id IS NULL OR c.active)""").param("id", s.subject()).param("sso", s.sso()).query(PainelUser.class).optional())
                 .orElseThrow(() -> new GatewayException(401, "Sessão expirada. Entre novamente."));
 
         boolean allowed;

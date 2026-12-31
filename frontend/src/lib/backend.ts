@@ -31,6 +31,7 @@ export async function get<T>(path: string): Promise<T> {
   if (res.status === 401) redirect("/entrar");
   if (res.status === 403) redirect("/");
   if (res.status === 404 || res.status === 400) notFound();
+  if (res.status === 503) redirect("/indisponivel");
   if (!res.ok) throw new Error(`O backend respondeu ${res.status}`);
   return res.json();
 }

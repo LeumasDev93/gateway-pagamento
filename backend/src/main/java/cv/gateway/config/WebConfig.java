@@ -1,5 +1,6 @@
 package cv.gateway.config;
 
+import cv.gateway.portal360.ManutencaoInterceptor;
 import cv.gateway.seguranca.ApiInterceptor;
 import cv.gateway.seguranca.PainelInterceptor;
 import jakarta.servlet.FilterChain;
@@ -18,16 +19,19 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 public class WebConfig implements WebMvcConfigurer {
     private final ApiInterceptor api;
     private final PainelInterceptor painel;
+    private final ManutencaoInterceptor manutencao;
 
-    public WebConfig(ApiInterceptor api, PainelInterceptor painel) {
+    public WebConfig(ApiInterceptor api, PainelInterceptor painel, ManutencaoInterceptor manutencao) {
         this.api = api;
         this.painel = painel;
+        this.manutencao = manutencao;
     }
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
-        registry.addInterceptor(api).addPathPatterns("/api/v1/**").excludePathPatterns("/api/v1/authorize");
         registry.addInterceptor(painel).addPathPatterns("/interno/**");
+        registry.addInterceptor(manutencao);
+        registry.addInterceptor(api).addPathPatterns("/api/v1/**").excludePathPatterns("/api/v1/authorize");
     }
 
     @Bean

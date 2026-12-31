@@ -1,5 +1,6 @@
 package cv.gateway.config;
 
+import cv.gateway.portal360.Monitor360;
 import java.util.Map;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
@@ -44,6 +45,7 @@ public class ErrorHandler {
     ResponseEntity<?> other(Exception e) {
         if (e instanceof ErrorResponse r) return error(r.getStatusCode().value(), "Pedido inválido.");
         log.error("Erro inesperado", e);
+        Monitor360.erro(e);
         return error(500, "Erro interno.");
     }
 }
