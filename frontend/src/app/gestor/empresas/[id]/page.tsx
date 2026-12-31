@@ -1,20 +1,23 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Abrir } from "@/components/Abrir";
 import { ActionForm } from "@/components/ActionForm";
+import { Copiar } from "@/components/Copiar";
 import { EnvTag, Field, Ponto, Topo } from "@/components/ui";
 import { get } from "@/lib/backend";
 import type { PanelUser } from "@/lib/types";
 import { dateTime, isUuid } from "@/lib/util";
-import { resetPassword, saveSisp, toggleCompany, updateCompany } from "../../actions";
+import { createClientFor, resetPassword, rotateSecretFor, saveSisp, toggleCompany, updateCompany } from "../../actions";
 
 type Company = { id: string; name: string; nif: string | null; email: string; phone: string | null; website: string | null; active: boolean };
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!isUuid(id)) notFound();
-  const { company: c, sisp: configs, users, log } = await get<{
+  const { company: c, sisp: configs, clients, users, log } = await get<{
     company: Company;
     sisp: { environment: string; posId: string; merchantId: string | null; initUrl: string | null; language: string }[];
+    clients: { id: string; name: string; environment: string; clientId: string; returnUrl: string; active: boolean; lastUsedAt: string | null }[];
     users: PanelUser[];
     log: { name: string | null; action: string; detail: string | null; createdAt: string }[];
   }>(`/gestor/empresas/${id}`);
@@ -46,6 +49,34 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           );
         })}
       </div>
+      <section className="card space-y-5">
+        <div>
+          <h2>Chaves de API</h2>
+          <p className="mt-1 text-suave">O Client ID e o Client Secret que a plataforma da empresa usa para criar pagamentos. O segredo só aparece ao criar ou ao gerar um novo.</p>
+        </div>
+        {clients.length > 0 && (
+          <ul className="divide-y divide-linha border-y border-linha">
+            {clients.map((k) => (
+              <li key={k.id} className="space-y-3 py-4">
+                <p className="flex flex-wrap items-center gap-3 font-semibold">{k.name} <EnvTag env={k.environment} />{!k.active && <Ponto ok={false}>Desativada</Ponto>}</p>
+                <div><p className="text-sm text-suave">Client ID</p><Copiar value={k.clientId} label="Client ID" /></div>
+                <p className="text-sm break-all text-suave">Retorno: {k.returnUrl} · Último uso: {k.lastUsedAt ? dateTime(k.lastUsedAt) : "nunca"}</p>
+                <ActionForm action={rotateSecretFor.bind(null, id, k.id)} submit="Gerar novo segredo" secondary confirm="O segredo atual deixa de funcionar imediatamente. Continuar?" />
+              </li>
+            ))}
+          </ul>
+        )}
+        <Abrir label="Criar chaves de API" open={!clients.length}>
+          <ActionForm action={createClientFor.bind(null, id)} submit="Criar chaves">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Nome da plataforma" name="nome" placeholder="Loja online" required />
+              <label className="rotulo">Ambiente<select name="ambiente" className="campo font-normal"><option value="teste">Teste</option><option value="producao">Produção</option></select></label>
+              <Field label="URL de retorno" name="returnUrl" type="url" required hint="Para onde o cliente volta depois de pagar" />
+              <Field label="URL do webhook" name="webhookUrl" type="url" hint="Opcional. Recebe o resultado mesmo que o cliente feche a página" />
+            </div>
+          </ActionForm>
+        </Abrir>
+      </section>
       <section className="card">
         <h2 className="mb-3 text-lg font-semibold">Dados da empresa</h2>
         <ActionForm action={updateCompany.bind(null, id)} submit="Guardar dados">

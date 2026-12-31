@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/interno/gestor")
 public class GestorController {
+    private final Integracoes integracoes;
     private final CredenciaisSisp sispConfigs;
     private final JdbcClient db;
     private final Contas contas;
@@ -28,7 +29,8 @@ public class GestorController {
     private final Definicoes definicoes;
     private final UrlGuard urls;
 
-    public GestorController(JdbcClient db, Contas contas, Cripto cripto, Movimentos movimentos, Definicoes definicoes, UrlGuard urls, CredenciaisSisp sispConfigs) {
+    public GestorController(JdbcClient db, Contas contas, Cripto cripto, Movimentos movimentos, Definicoes definicoes, UrlGuard urls, CredenciaisSisp sispConfigs, Integracoes integracoes) {
+        this.integracoes = integracoes;
         this.sispConfigs = sispConfigs;
         this.db = db;
         this.contas = contas;
@@ -62,7 +64,7 @@ public class GestorController {
 
     public record Acao(String name, String action, String detail, Instant createdAt) {}
 
-    public record Detalhe(Dados company, List<SispVista> sisp, List<Contas.Utilizador> users, List<Acao> log) {}
+    public record Detalhe(Dados company, List<SispVista> sisp, List<EmpresaController.Integracao> clients, List<Contas.Utilizador> users, List<Acao> log) {}
 
     private static String clean(String v) {
         return v == null || v.isBlank() ? null : v.strip();
@@ -113,7 +115,7 @@ public class GestorController {
         var sisp = db.sql("SELECT environment, pos_id, merchant_id, init_url, language FROM sisp_configs WHERE company_id = :id").param("id", id).query(SispVista.class).list();
         var log = db.sql("SELECT u.name, l.action, l.detail, l.created_at FROM audit_log l LEFT JOIN users u ON u.id = l.user_id WHERE l.company_id = :id ORDER BY l.created_at DESC LIMIT 20")
                 .param("id", id).query(AcaoRow.class).list().stream().map(a -> new Acao(a.name(), a.action(), a.detail(), a.createdAt().toInstant())).toList();
-        return new Detalhe(c, sisp, contas.list(id), log);
+        return new Detalhe(c, sisp, integracoes.list(id), contas.list(id), log);
     }
 
     private static void found(int rows) {
@@ -139,6 +141,18 @@ public class GestorController {
     Resultado sisp(@RequestAttribute PainelUser painelUser, @PathVariable UUID id, @PathVariable String environment, @Valid @RequestBody Sisp body) {
         sispConfigs.save(painelUser.id(), id, environment, body.posId(), body.posAutCode(), body.merchantId(), body.initUrl(), body.language());
         return Resultado.of("Credenciais guardadas.");
+    }
+
+    /** O gestor cria as chaves de API de uma empresa, por exemplo para testar um pagamento. */
+    @PostMapping("/empresas/{id}/integracoes")
+    Resultado createClient(@RequestAttribute PainelUser painelUser, @PathVariable UUID id, @Valid @RequestBody EmpresaController.NovaIntegracao body) {
+        found(db.sql("SELECT count(*) FROM companies WHERE id = :id").param("id", id).query(Integer.class).single());
+        return integracoes.create(painelUser.id(), id, body);
+    }
+
+    @PostMapping("/empresas/{id}/integracoes/{clientId}/segredo")
+    Resultado rotateClient(@RequestAttribute PainelUser painelUser, @PathVariable UUID id, @PathVariable UUID clientId) {
+        return integracoes.rotate(painelUser.id(), id, clientId);
     }
 
     @PostMapping("/empresas/{id}/utilizadores/{userId}/senha")

@@ -377,6 +377,23 @@ class GatewayTest {
     }
 
     @Test
+    void gestorCriaChavesDeApi() {
+        String base = "/gestor/empresas/" + a.id + "/integracoes";
+        assertEquals(403, painel(b.session, "POST", base, Map.of("nome", "X", "ambiente", "teste", "returnUrl", "https://loja.test")).status(), "só o gestor");
+        assertEquals(404, painel(manager, "POST", "/gestor/empresas/" + java.util.UUID.randomUUID() + "/integracoes", Map.of("nome", "X", "ambiente", "teste", "returnUrl", "https://loja.test")).status());
+        var r = ok(painel(manager, "POST", base, Map.of("nome", "Teste do gestor", "ambiente", "teste", "returnUrl", "https://loja.test/retorno")));
+        var login = Map.of("clientId", secret(r, 0), "clientSecret", secret(r, 1));
+        ok(send("POST", "/api/v1/authorize", login));
+        var detail = ok(painel(manager, "GET", "/gestor/empresas/" + a.id, null));
+        assertTrue(detail.toString().contains(secret(r, 0)) && !detail.toString().contains(secret(r, 1)), "a ficha mostra o Client ID, nunca o segredo");
+        String clientId = db.sql("SELECT id::text FROM api_clients WHERE client_id = :c").param("c", secret(r, 0)).query(String.class).single();
+        assertEquals(404, painel(manager, "POST", "/gestor/empresas/" + b.id + "/integracoes/" + clientId + "/segredo", null).status(), "a integração é de outra empresa");
+        var rotated = ok(painel(manager, "POST", base + "/" + clientId + "/segredo", null));
+        assertEquals(401, send("POST", "/api/v1/authorize", login).status(), "o segredo antigo deixa de funcionar");
+        ok(send("POST", "/api/v1/authorize", Map.of("clientId", secret(r, 0), "clientSecret", secret(rotated, 0))));
+    }
+
+    @Test
     void empresaConfiguraAsSuasCredenciais() {
         var c = company("credenciais");
         assertEquals(400, painel(c.session, "PUT", "/empresa/admin/sisp/producao", Map.of("posId", "123")).status(), "código obrigatório");
