@@ -1,6 +1,7 @@
 package cv.gateway.config;
 
 import java.util.Optional;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
@@ -9,8 +10,12 @@ import org.springframework.stereotype.Component;
 public class Definicoes {
     private final JdbcClient db;
 
-    public Definicoes(JdbcClient db) {
+    private final String portalUrlInicial, portalAppInicial;
+
+    public Definicoes(JdbcClient db, @Value("${PORTAL_URL:}") String portalUrl, @Value("${PORTAL_APP_ID:}") String portalApp) {
         this.db = db;
+        this.portalUrlInicial = portalUrl;
+        this.portalAppInicial = portalApp;
     }
 
     public Optional<String> publicUrl() {
@@ -36,8 +41,19 @@ public class Definicoes {
     }
 
     public Portal portal() {
-        return db.sql("SELECT portal_url, portal_app_painel, portal_app_api, chave_painel_enc, chave_api_enc FROM settings").query(Portal.class).optional()
-                .orElse(new Portal(null, null, null, null, null));
+        return comInicial(db.sql("SELECT portal_url, portal_app_painel, portal_app_api, chave_painel_enc, chave_api_enc FROM settings").query(Portal.class).optional()
+                .orElse(new Portal(null, null, null, null, null)), portalUrlInicial, portalAppInicial);
+    }
+
+    /**
+     * Enquanto o gestor não guardar a ligação nas Definições, vale a de PORTAL_URL e PORTAL_APP_ID.
+     * É o que permite a primeira entrada pelo Portal 360, sem criar um utilizador à mão.
+     */
+    static Portal comInicial(Portal guardado, String url, String app) {
+        if (guardado.portalUrl() != null || url == null || app == null) return guardado;
+        String u = url.strip().replaceAll("/+$", ""), a = app.strip();
+        if (!u.matches("https://[^/\\s?#@]+|http://localhost(:\\d+)?") || !a.matches("[A-Za-z0-9][A-Za-z0-9._-]{2,79}")) return guardado;
+        return new Portal(u, a, null, null, null);
     }
 
     public void savePortal(Portal p) {
