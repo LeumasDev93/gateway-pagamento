@@ -72,14 +72,31 @@ export function Field({ label, name, hint, optional, ...props }: { label: string
 
 export { Select };
 
-/** Bloco com título, explicação curta e conteúdo. */
-export function Seccao({ title, intro, aside, children, className = "" }: { title: React.ReactNode; intro?: React.ReactNode; aside?: React.ReactNode; children?: React.ReactNode; className?: string }) {
+const Icone = ({ d, className = "h-5 w-5" }: { d: string; className?: string }) => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" className={className} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
+);
+export const ICONES = {
+  cartao: "M3.5 7.5A1.5 1.5 0 0 1 5 6h14a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 18H5a1.5 1.5 0 0 1-1.5-1.5v-9ZM3.5 10.5h17M7 14.5h3",
+  codigo: "m9 8-4 4 4 4m6-8 4 4-4 4m-2-11-2 14",
+  pessoas: "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-5.5 8a5.5 5.5 0 0 1 11 0M16 11a3 3 0 0 0 0-6m1.5 8.3a5.5 5.5 0 0 1 3 5.7",
+  moeda: "M12 4v16M16 7.5c-.6-1.2-2-2-4-2-2.5 0-4 1.2-4 3s1.5 2.7 4 3.2 4 1.3 4 3.3-1.5 3-4 3c-2 0-3.4-.8-4-2",
+  escudo: "M12 3.5 5 6v5.500c0 4.3 2.9 7.3 7 9 4.1-1.7 7-4.7 7-9V6l-7-2.500Zm-3 8.5 2.2 2.200L15.5 10",
+  voltar: "M4 12a8 8 0 1 0 2.3-5.600M4 5v4h4",
+  ligacao: "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.700l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.700l1-1",
+  chave: "M14.5 9.500a4 4 0 1 0-3.7 5.300L12 16h2v2h2v2h3v-3l-5.2-5.200a4 4 0 0 0 .700-2.300ZM9.5 9.500v.01",
+} as const;
+
+/** Bloco com título, explicação curta e conteúdo. Pode ter um ícone ao lado do título. */
+export function Seccao({ title, intro, aside, icone, children, className = "" }: { title: React.ReactNode; intro?: React.ReactNode; aside?: React.ReactNode; icone?: keyof typeof ICONES; children?: React.ReactNode; className?: string }) {
   return (
-    <section className={`card ${className}`}>
-      <div className="mb-5 flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-        <div className="min-w-0">
-          <h2 className="flex flex-wrap items-center gap-x-3 gap-y-1">{title}</h2>
-          {intro && <p className="mt-1.5 max-w-2xl text-[15px] text-suave">{intro}</p>}
+    <section className={`card min-w-0 ${className}`}>
+      <div className="mb-5 flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+        <div className="flex min-w-0 items-start gap-3.5">
+          {icone && <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-fundo text-marca"><Icone d={ICONES[icone]} /></span>}
+          <div className="min-w-0">
+            <h2 className="flex flex-wrap items-center gap-x-3 gap-y-1">{title}</h2>
+            {intro && <p className="mt-1.5 max-w-2xl text-[15px] text-suave">{intro}</p>}
+          </div>
         </div>
         {aside}
       </div>
@@ -87,6 +104,33 @@ export function Seccao({ title, intro, aside, children, className = "" }: { titl
     </section>
   );
 }
+
+/** Faixa escura no topo de uma página, com os números que a resumem. */
+export function Destaque({ rotulo, titulo, children }: { rotulo: string; titulo: React.ReactNode; children?: React.ReactNode }) {
+  return (
+    <section className="relative overflow-hidden rounded-3xl bg-tinta p-6 text-white sm:p-7">
+      <span aria-hidden="true" className="absolute -right-16 -bottom-14 h-48 w-48 rounded-full bg-ouro/60 blur-3xl" />
+      <span aria-hidden="true" className="absolute -top-24 -left-10 h-56 w-56 rounded-full bg-marca/60 blur-2xl" />
+      <div className="relative grid items-center gap-6 lg:grid-cols-[minmax(0,1fr)_auto]">
+        <div className="min-w-0"><p className="text-[13px] font-bold tracking-wider text-white/70 uppercase">{rotulo}</p><p className="mt-2 max-w-2xl text-lg leading-snug font-semibold text-balance">{titulo}</p></div>
+        {children && <dl className="grid grid-cols-2 gap-3 sm:flex">{children}</dl>}
+      </div>
+    </section>
+  );
+}
+
+export const Numero = ({ rotulo, valor, nota }: { rotulo: string; valor: React.ReactNode; nota?: string }) => (
+  <div className="min-w-0 rounded-2xl bg-white/10 px-4 py-3 sm:min-w-36">
+    <dt className="text-sm text-white/75">{rotulo}</dt>
+    <dd className="mt-1 text-xl leading-tight font-extrabold tabular-nums">{valor}</dd>
+    {nota && <dd className="mt-0.5 truncate text-xs text-white/70">{nota}</dd>}
+  </div>
+);
+
+/** Estado em etiqueta: verde quando está bem, cinzento quando falta alguma coisa. */
+export const Estado = ({ ok, children }: { ok: boolean; children: React.ReactNode }) => (
+  <span className={`etiqueta gap-1.5 px-2.5 py-1 ${ok ? "bg-green-100 text-green-900" : "bg-slate-200 text-slate-700"}`}><i className={`h-2 w-2 rounded-full ${ok ? "bg-green-600" : "bg-slate-500"}`} />{children}</span>
+);
 
 const DOTS: Record<PaymentStatus, string> = { PAGO: "bg-green-600", PENDENTE: "bg-ouro", FALHA: "bg-red-600", CANCELADO: "bg-slate-500", EXPIRADO: "bg-slate-400", REEMBOLSADO: "bg-violet-600" };
 export const LABELS: Record<PaymentStatus, string> = { PAGO: "Pago", PENDENTE: "Pendente", FALHA: "Falhou", CANCELADO: "Cancelado", EXPIRADO: "Expirado", REEMBOLSADO: "Reembolsado" };
@@ -225,18 +269,23 @@ export function Pager({ params, page, more }: { params: Record<string, string | 
   );
 }
 
-/** Utilizadores de uma empresa, com a ação de cada um à direita. */
+/** Um utilizador de uma empresa, em cartão, com a ação por baixo. */
 export function Pessoa({ name, email, role, active, you, children }: { name: string; email: string; role: string; active: boolean; you?: boolean; children?: React.ReactNode }) {
   return (
-    <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3.5">
-      <span className="min-w-0">
-        <span className="flex flex-wrap items-center gap-2"><strong>{name}</strong>{you && <span className="text-sm text-suave">(a sua conta)</span>}
-          <span className={`etiqueta ${role === "ADMIN" ? "bg-marca/10 text-marca-escura" : "bg-fundo text-suave"}`}>{role === "ADMIN" ? "Administrador" : "Só leitura"}</span>
-          {!active && <span className="etiqueta bg-slate-200 text-slate-700">Desativado</span>}
-        </span>
-        <span className="block break-all text-suave">{email}</span>
-      </span>
-      {children}
+    <li className={`flex min-w-0 flex-col rounded-3xl border border-linha bg-white p-5 ${active ? "" : "opacity-75"}`}>
+      <div className="flex items-start gap-3.5">
+        <Avatar nome={name} className="h-12 w-12 text-base" />
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-bold" title={name}>{name}</p>
+          <p className="truncate text-sm text-suave" title={email}>{email}</p>
+        </div>
+      </div>
+      <p className="mt-4 flex flex-wrap gap-2">
+        <span className={`etiqueta px-2.5 py-1 ${role === "ADMIN" ? "bg-marca/10 text-marca-escura" : "bg-fundo text-suave"}`}>{role === "ADMIN" ? "Administrador" : "Só leitura"}</span>
+        <Estado ok={active}>{active ? "Ativo" : "Desativado"}</Estado>
+        {you && <span className="etiqueta bg-ouro/30 px-2.5 py-1 text-[#5c3d00]">A sua conta</span>}
+      </p>
+      {children && <div className="mt-auto border-t border-linha pt-4 [&:not(:first-child)]:mt-5">{children}</div>}
     </li>
   );
 }

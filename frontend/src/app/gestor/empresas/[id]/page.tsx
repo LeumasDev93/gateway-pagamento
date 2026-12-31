@@ -53,7 +53,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       <div className="grid items-start gap-6 lg:grid-cols-2">
         {(["producao", "teste"] as const).map((env) => <SispForm key={env} env={env} config={configs.find((x) => x.environment === env)} action={saveSisp.bind(null, id, env)} />)}
       </div>
-      <Seccao title="Chaves de API" intro="O Client ID e o Client Secret que a plataforma da empresa usa para criar pagamentos. O segredo só aparece ao criar ou ao gerar um novo. Para corrigir um endereço, edite a integração: não crie outra.">
+      <Seccao icone="chave" title="Chaves de API" intro="O Client ID e o Client Secret que a plataforma da empresa usa para criar pagamentos. O segredo só aparece ao criar ou ao gerar um novo. Para corrigir um endereço, edite a integração: não crie outra.">
         <div className="mb-5 space-y-4">
           {clients.map((k) => <Integracao key={k.id} c={k} update={updateClientFor.bind(null, id, k.id)} rotate={rotateSecretFor.bind(null, id, k.id)} toggle={toggleClientFor.bind(null, id, k.id, !k.active)} remove={deleteClientFor.bind(null, id, k.id)} />)}
         </div>
@@ -68,11 +68,11 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           </ActionForm>
         </Abrir>
       </Seccao>
-      <Seccao title="Utilizadores" intro="Repor a palavra-passe gera uma provisória, que o utilizador muda na entrada seguinte.">
-        <ul className="divide-y divide-linha border-y border-linha">
+      <Seccao icone="pessoas" title="Utilizadores" intro="Repor a palavra-passe gera uma provisória, que o utilizador muda na entrada seguinte.">
+        <ul className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
           {users.map((u) => (
             <Pessoa key={u.id} name={u.name} email={u.email} role={u.role} active={u.active}>
-              <ActionForm action={resetPassword.bind(null, id, u.id)} submit="Repor palavra-passe" secondary className="flex flex-wrap items-center justify-end gap-3 max-sm:w-full max-sm:justify-start" confirm={`Repor a palavra-passe de ${u.email}?`} />
+              <ActionForm action={resetPassword.bind(null, id, u.id)} submit="Repor palavra-passe" secondary className="flex flex-wrap items-center gap-3" confirm={`Repor a palavra-passe de ${u.email}?`} />
             </Pessoa>
           ))}
         </ul>

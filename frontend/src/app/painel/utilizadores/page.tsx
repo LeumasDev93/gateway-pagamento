@@ -1,6 +1,6 @@
 import { ActionForm } from "@/components/ActionForm";
 import { Abrir } from "@/components/Abrir";
-import { Field, Pessoa, Select, Topo } from "@/components/ui";
+import { Destaque, Field, Numero, Pessoa, Select, Topo } from "@/components/ui";
 import { requireCompanyAdmin } from "@/lib/auth";
 import { get } from "@/lib/backend";
 import type { PanelUser } from "@/lib/types";
@@ -12,11 +12,15 @@ export default async function Page() {
   return (
     <>
       <Topo title="Utilizadores" />
-      <p className="max-w-2xl text-suave">Quem pode entrar no painel da sua empresa. Um administrador gere credenciais, chaves e utilizadores. Só leitura vê apenas os movimentos.</p>
-      <ul className="divide-y divide-linha rounded-xl border border-linha bg-white px-5">
+      <Destaque rotulo="Acesso ao painel" titulo="Um administrador gere credenciais, chaves e utilizadores. Quem tem só leitura vê apenas os movimentos.">
+        <Numero rotulo="Ativos" valor={users.filter((u) => u.active).length} nota={`de ${users.length}`} />
+        <Numero rotulo="Administradores" valor={users.filter((u) => u.role === "ADMIN").length} />
+        <Numero rotulo="Só leitura" valor={users.filter((u) => u.role !== "ADMIN").length} />
+      </Destaque>
+      <ul className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
         {users.map((u) => (
           <Pessoa key={u.id} name={u.name} email={u.email} role={u.role} active={u.active} you={u.id === user.id}>
-            {u.id !== user.id && <ActionForm key={String(u.active)} action={toggleUser.bind(null, u.id, !u.active)} submit={u.active ? "Desativar" : "Ativar"} secondary danger={u.active} className="flex flex-wrap items-center justify-end gap-3"
+            {u.id !== user.id && <ActionForm key={String(u.active)} action={toggleUser.bind(null, u.id, !u.active)} submit={u.active ? "Desativar" : "Ativar"} secondary danger={u.active} className="flex flex-wrap items-center gap-3"
               confirm={u.active ? `${u.name} deixa de poder entrar. Desativar?` : undefined} />}
           </Pessoa>
         ))}
