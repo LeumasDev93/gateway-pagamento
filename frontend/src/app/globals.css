@@ -18,7 +18,7 @@ body { background: #fff; color: var(--color-tinta); }
 .painel h2 { font-size: 1.25rem; font-weight: 700; }
 
 @layer components {
-  .card { @apply rounded-xl border border-linha bg-white p-5; }
+  .card { @apply rounded-xl border border-linha bg-white p-5 sm:p-6; }
   .btn { @apply focus-visible:outline-3 outline-offset-2 focus-visible:outline-marca inline-flex cursor-pointer items-center justify-center rounded-lg bg-marca px-4 py-2 text-sm font-medium text-white hover:bg-marca-escura disabled:opacity-60; }
   .btn-sec { @apply font-semibold text-marca focus-visible:outline-3 focus-visible:outline-marca inline-flex cursor-pointer items-center justify-center rounded-lg border border-linha bg-white px-3 py-1.5 text-sm hover:bg-fundo disabled:opacity-60; }
   .campo { @apply mt-1.5 block h-[42px] w-full rounded-lg border border-[#8a99a3] bg-white px-3 text-base outline-none focus:border-marca focus:ring-3 focus:ring-marca/25 sm:text-[15px]; }
