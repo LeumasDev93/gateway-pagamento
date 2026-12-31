@@ -190,7 +190,7 @@ public class PaymentService {
         f.put("currency", CVE);
         f.put("is3DSec", "1");
         f.put("urlMerchantResponse", definicoes.requirePublicUrl() + "/webhook/sisp/pagamentos/retorno/" + p.reference());
-        f.put("languageMessages", "pt");
+        f.put("languageMessages", config.language());
         f.put("timeStamp", timeStamp);
         f.put("fingerprintversion", "1");
         f.put("fingerprint", fingerprint);

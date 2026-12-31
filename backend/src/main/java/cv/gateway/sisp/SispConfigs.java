@@ -16,9 +16,9 @@ public class SispConfigs {
             "teste", "https://3dsteste.vinti4net.cv/3ds_middleware_php/public/3ds_init.php",
             "producao", "https://mc.vinti4net.cv/Client_VbV_v2/biz_vbv_clientdata.jsp");
 
-    public record Config(boolean simulator, String posId, String posAutCode, String merchantId, String initUrl) {}
+    public record Config(boolean simulator, String posId, String posAutCode, String merchantId, String initUrl, String language) {}
 
-    record Row(String posId, String posAutCodeEnc, String merchantId, String initUrl) {}
+    record Row(String posId, String posAutCodeEnc, String merchantId, String initUrl, String language) {}
 
     private final JdbcClient db;
     private final Cripto cripto;
@@ -43,12 +43,12 @@ public class SispConfigs {
     }
 
     private Optional<Config> real(UUID companyId, String environment) {
-        return db.sql("SELECT pos_id, pos_aut_code_enc, merchant_id, init_url FROM sisp_configs WHERE company_id = :c AND environment = :e")
+        return db.sql("SELECT pos_id, pos_aut_code_enc, merchant_id, init_url, language FROM sisp_configs WHERE company_id = :c AND environment = :e")
                 .param("c", companyId).param("e", environment).query(Row.class).optional()
-                .map(r -> new Config(false, r.posId(), cripto.decrypt(r.posAutCodeEnc()), r.merchantId(), r.initUrl() != null ? r.initUrl() : OFFICIAL_URLS.get(environment)));
+                .map(r -> new Config(false, r.posId(), cripto.decrypt(r.posAutCodeEnc()), r.merchantId(), r.initUrl() != null ? r.initUrl() : OFFICIAL_URLS.get(environment), r.language()));
     }
 
     private Config simulator() {
-        return new Config(true, "90000000", SIMULATOR_CODE, null, definicoes.requirePublicUrl() + "/api/simulador");
+        return new Config(true, "90000000", SIMULATOR_CODE, null, definicoes.requirePublicUrl() + "/api/simulador", "pt");
     }
 }

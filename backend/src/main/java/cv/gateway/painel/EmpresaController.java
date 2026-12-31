@@ -84,20 +84,17 @@ public class EmpresaController {
         return Resultado.of("Reenvio feito: veja o resultado na lista.");
     }
 
-    /** Sem o endereço do SISP: esse só o gestor define. */
     public record Credenciais(@NotNull(message = "obrigatório") @Pattern(regexp = "\\d{1,20}", message = "só pode ter algarismos") String posId, @Size(max = 200) String posAutCode,
-            @Size(max = 30) String merchantId) {}
-
-    public record CredenciaisVista(String environment, String posId, String merchantId) {}
+            @Size(max = 30) String merchantId, @Size(max = 300) String initUrl, @Size(max = 2) String language) {}
 
     @GetMapping("/admin/sisp")
-    List<CredenciaisVista> sisp(@RequestAttribute PainelUser painelUser) {
-        return sispConfigs.list(painelUser.companyId()).stream().map(s -> new CredenciaisVista(s.environment(), s.posId(), s.merchantId())).toList();
+    List<CredenciaisSisp.Vista> sisp(@RequestAttribute PainelUser painelUser) {
+        return sispConfigs.list(painelUser.companyId());
     }
 
     @PutMapping("/admin/sisp/{environment}")
     Resultado saveSisp(@RequestAttribute PainelUser painelUser, @PathVariable String environment, @Valid @RequestBody Credenciais body) {
-        sispConfigs.save(painelUser.id(), painelUser.companyId(), environment, body.posId(), body.posAutCode(), body.merchantId(), null, true);
+        sispConfigs.save(painelUser.id(), painelUser.companyId(), environment, body.posId(), body.posAutCode(), body.merchantId(), body.initUrl(), body.language());
         return Resultado.of("Credenciais guardadas.");
     }
 
