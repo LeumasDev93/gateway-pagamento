@@ -74,7 +74,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           </ActionForm>
         </Abrir>
       </Seccao>
-      <Seccao icone="pessoas" title="Utilizadores" intro="Repor a palavra-passe gera uma provisória, que o utilizador muda na entrada seguinte.">
+      <Seccao icone="pessoas" title="Utilizadores" intro="Repor a palavra-passe envia uma provisória por email ao utilizador, que a muda na entrada seguinte.">
         <ul className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
           {users.map((u) => (
             <Pessoa key={u.id} name={u.name} email={u.email} role={u.role} active={u.active}>

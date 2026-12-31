@@ -56,6 +56,25 @@ public class Definicoes {
         return new Portal(u, a, null, null, null);
     }
 
+    /** Envio de emails pelo Resend. A chave vem cifrada. */
+    public record Email(String remetente, String chaveEnc) {
+        @Override
+        public String toString() {
+            return String.valueOf(remetente);
+        }
+    }
+
+    public Email email() {
+        return db.sql("SELECT email_from AS remetente, resend_key_enc AS chave_enc FROM settings").query(Email.class).optional().orElse(new Email(null, null));
+    }
+
+    public void saveEmail(Email e) {
+        db.sql("""
+                INSERT INTO settings (email_from, resend_key_enc) VALUES (:f, :k)
+                ON CONFLICT (id) DO UPDATE SET email_from = EXCLUDED.email_from, resend_key_enc = EXCLUDED.resend_key_enc, updated_at = now()""")
+                .param("f", e.remetente()).param("k", e.chaveEnc()).update();
+    }
+
     public void savePortal(Portal p) {
         db.sql("""
                 INSERT INTO settings (portal_url, portal_app_painel, portal_app_api, chave_painel_enc, chave_api_enc) VALUES (:url, :painel, :api, :cp, :ca)

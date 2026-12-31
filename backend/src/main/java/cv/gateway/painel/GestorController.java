@@ -104,7 +104,7 @@ public class GestorController {
         UUID id = db.sql("INSERT INTO companies (name, nif, email, phone, website) VALUES (:n, :nif, :e, :p, :w) RETURNING id")
                 .param("n", e.nome().strip()).param("nif", clean(e.nif())).param("e", e.email().strip()).param("p", clean(e.telefone())).param("w", clean(e.website()))
                 .query(UUID.class).single();
-        Resultado result = contas.create(id, "ADMIN", body.adminNome(), body.adminEmail(), "Empresa criada. Envie estes dados ao responsável.");
+        Resultado result = contas.create(id, "ADMIN", body.adminNome(), body.adminEmail(), "Empresa criada.");
         contas.audit(painelUser.id(), id, "empresa.criada", e.nome().strip());
         return result;
     }

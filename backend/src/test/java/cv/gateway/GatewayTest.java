@@ -74,6 +74,7 @@ class GatewayTest {
     @Autowired JdbcClient db;
     @Autowired PaymentService payments;
     @Autowired WebhookService webhooks;
+    @Autowired cv.gateway.painel.Correio correio;
     final JsonMapper json = new JsonMapper();
     final HttpClient http = HttpClient.newHttpClient();
     static String manager;
@@ -419,6 +420,51 @@ class GatewayTest {
         assertEquals(403, painel(reader, "PUT", "/empresa/admin/sisp/teste", Map.of("posId", "1", "posAutCode", "x")).status());
         assertEquals(403, painel(reader, "POST", "/empresa/admin/utilizadores", Map.of()).status());
         assertEquals(400, painel(b.session, "POST", "/empresa/admin/utilizadores", Map.of("nome", "X", "email", "x@beta.test", "perfil", "GESTOR")).status());
+    }
+
+    @Test
+    void palavraPasseProvisoriaVaiPorEmail() throws Exception {
+        var recebidos = new java.util.concurrent.CopyOnWriteArrayList<String>();
+        var server = com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("localhost", 0), 0);
+        var estado = new int[] {200};
+        server.createContext("/emails", ex -> {
+            recebidos.add(ex.getRequestHeaders().getFirst("Authorization") + " " + new String(ex.getRequestBody().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
+            byte[] b = "{\"message\":\"dominio por verificar\"}".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            ex.sendResponseHeaders(estado[0], b.length);
+            ex.getResponseBody().write(b);
+            ex.close();
+        });
+        server.start();
+        correio.enderecoParaTestes("http://localhost:" + server.getAddress().getPort() + "/emails");
+        try {
+            assertEquals(403, painel(b.session, "PUT", "/gestor/email", Map.of("remetente", "x@gateway.test", "chave", "re_x")).status(), "só o gestor");
+            assertEquals(400, painel(manager, "PUT", "/gestor/email", Map.of("remetente", "sem-arroba", "chave", "re_x")).status());
+            assertEquals(400, painel(manager, "PUT", "/gestor/email", Map.of("remetente", "x@gateway.test", "chave", "")).status(), "sem chave guardada");
+            ok(painel(manager, "PUT", "/gestor/email", Map.of("remetente", "Gateway <nao-responder@gateway.test>", "chave", "re_teste_123")));
+            var vista = ok(painel(manager, "GET", "/gestor/email", null));
+            assertTrue(vista.get("chave").asBoolean() && !vista.toString().contains("re_teste_123"), "a chave nunca é devolvida");
+            ok(painel(manager, "POST", "/gestor/email/teste", null));
+
+            var nova = Map.of("empresa", Map.of("nome", "Por Email", "nif", "", "email", "geral@poremail.test", "telefone", "", "website", ""), "adminNome", "Rita", "adminEmail", "rita@poremail.test");
+            var criada = ok(painel(manager, "POST", "/gestor/empresas", nova));
+            assertTrue(criada.get("secrets") == null || criada.get("secrets").isNull(), "a palavra-passe não aparece no painel");
+            String email = recebidos.get(recebidos.size() - 1);
+            assertTrue(email.startsWith("Bearer re_teste_123 ") && email.contains("rita@poremail.test") && email.contains("nao-responder@gateway.test"), email);
+            var m = java.util.regex.Pattern.compile("letter-spacing:1px\\\\\">([^<]+)</p>").matcher(email);
+            assertTrue(m.find(), email);
+            login("rita@poremail.test", m.group(1));
+
+            estado[0] = 403;
+            String id = db.sql("SELECT company_id::text FROM users WHERE email = 'rita@poremail.test'").query(String.class).single();
+            String user = db.sql("SELECT id::text FROM users WHERE email = 'rita@poremail.test'").query(String.class).single();
+            var reposta = ok(painel(manager, "POST", "/gestor/empresas/" + id + "/utilizadores/" + user + "/senha", null));
+            assertTrue(reposta.get("ok").asString().contains("dominio por verificar"), "diz porque falhou");
+            login("rita@poremail.test", secret(reposta, 1));
+            assertEquals(400, painel(manager, "POST", "/gestor/email/teste", null).status());
+        } finally {
+            ok(painel(manager, "PUT", "/gestor/email", Map.of("remetente", "", "chave", "")));
+            server.stop(0);
+        }
     }
 
     @Test

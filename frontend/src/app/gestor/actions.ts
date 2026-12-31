@@ -20,6 +20,16 @@ export async function savePortal(_: ActionState, d: FormData) {
   return result;
 }
 
+export async function saveEmail(_: ActionState, d: FormData) {
+  const result = await send("PUT", "/gestor/email", pick(d, "remetente", "chave"));
+  revalidatePath("/gestor", "layout");
+  return result;
+}
+
+export async function testEmail(_p: ActionState, _d: FormData) {
+  return send("POST", "/gestor/email/teste");
+}
+
 async function run(method: "POST" | "PUT", path: string, body?: unknown) {
   const result = await send(method, `/gestor/empresas${path}`, body);
   revalidatePath("/gestor", "layout");

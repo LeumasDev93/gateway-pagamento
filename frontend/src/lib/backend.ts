@@ -11,6 +11,9 @@ export async function call(path: string, method = "GET", body?: unknown): Promis
   if (!key) throw new Error("PAINEL_KEY não está definida.");
   const h = await headers();
   const token = (await cookies()).get(COOKIE)?.value;
+  // Endereço do painel, para o botão dos emails enviados pelo backend
+  const host = h.get("host");
+  const painel = host && /^[A-Za-z0-9.-]+(:\d+)?$/.test(host) ? `${h.get("x-forwarded-proto")?.split(",")[0] ?? (host.startsWith("localhost") ? "http" : "https")}://${host}` : null;
   return fetch(`${process.env.BACKEND_URL || "http://localhost:8080"}/interno${path}`, {
     method,
     cache: "no-store",
@@ -19,6 +22,7 @@ export async function call(path: string, method = "GET", body?: unknown): Promis
       "X-Painel-Key": key,
       "X-Cliente-IP": h.get("x-real-ip") ?? h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "desconhecido",
       ...(token && { Authorization: `Bearer ${token}` }),
+      ...(painel && { "X-Painel-Url": painel }),
       ...(body !== undefined && { "Content-Type": "application/json" }),
     },
     body: body === undefined ? undefined : JSON.stringify(body),

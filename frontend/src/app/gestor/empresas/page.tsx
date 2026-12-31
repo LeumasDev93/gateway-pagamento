@@ -57,7 +57,7 @@ export default async function Page() {
             <legend className="mb-3 font-bold">Responsável</legend>
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               <Field label="Nome" name="adminNome" required />
-              <Field label="Email" name="adminEmail" type="email" required hint="Será a conta de entrada da empresa. Recebe uma palavra-passe provisória." />
+              <Field label="Email" name="adminEmail" type="email" required hint="Será a conta de entrada da empresa. Recebe por email uma palavra-passe provisória." />
             </div>
           </fieldset>
         </ActionForm>

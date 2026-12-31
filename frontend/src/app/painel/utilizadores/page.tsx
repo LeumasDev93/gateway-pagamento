@@ -32,7 +32,7 @@ export default async function Page() {
             <Field label="Email" name="email" type="email" required />
             <Select label="Perfil" name="perfil"><option value="LEITURA">Só leitura</option><option value="ADMIN">Administrador</option></Select>
           </div>
-          <p className="text-sm text-suave">Ao criar, aparece uma palavra-passe provisória para entregar ao utilizador.</p>
+          <p className="text-sm text-suave">O utilizador recebe por email uma palavra-passe provisória. Se o gateway não tiver o envio de emails ligado, ela aparece aqui para a entregar.</p>
         </ActionForm>
       </Abrir>
     </>

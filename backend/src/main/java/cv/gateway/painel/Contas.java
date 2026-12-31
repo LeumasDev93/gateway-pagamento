@@ -8,6 +8,8 @@ import java.util.*;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Component;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 /** Contas de utilizador, palavras-passe e registo de ações. */
 @Component
@@ -18,9 +20,12 @@ public class Contas {
     // Usado quando o email não existe, para o tempo de resposta não revelar que contas existem
     private final String dummy = encoder.encode("conta-inexistente");
 
-    public Contas(JdbcClient db, Tokens tokens) {
+    private final Correio correio;
+
+    public Contas(JdbcClient db, Tokens tokens, Correio correio) {
         this.db = db;
         this.tokens = tokens;
+        this.correio = correio;
     }
 
     /** O BCrypt só usa os primeiros 72 bytes. */
@@ -79,16 +84,39 @@ public class Contas {
         int rows = db.sql("INSERT INTO users (company_id, role, name, email, password_hash, must_change) VALUES (:c, :r, :n, :e, :p, true) ON CONFLICT (email) DO NOTHING")
                 .param("c", companyId).param("r", role).param("n", name.strip()).param("e", email).param("p", encoder.encode(password)).update();
         if (rows == 0) throw new GatewayException(400, "Já existe uma conta com este email.");
-        return Resultado.of(message, "Email", email, "Palavra-passe provisória", password);
+        return entregar(message, name.strip(), email, password, "A sua conta no Gateway SISP",
+                "Foi criada uma conta para si no painel do Gateway SISP. Entre com o seu email e a palavra-passe provisória abaixo.");
+    }
+
+    /** Endereço do painel de onde veio o pedido, para o botão do email. Só o frontend, que tem a PAINEL_KEY, o envia. */
+    private static String painel() {
+        if (!(RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes a)) return null;
+        String url = a.getRequest().getHeader("X-Painel-Url");
+        return url != null && url.matches("https?://[A-Za-z0-9.-]+(:\\d+)?") ? url : null;
+    }
+
+    /**
+     * Com o envio de emails configurado, a palavra-passe provisória vai por email e não aparece no painel.
+     * Se o envio falhar, mostra-se no painel: de outra forma a conta ficava sem maneira de entrar.
+     */
+    private Resultado entregar(String message, String name, String email, String password, String assunto, String texto) {
+        if (!correio.ativo()) return Resultado.of(message + " Entregue estes dados ao utilizador.", "Email", email, "Palavra-passe provisória", password);
+        String link = painel();
+        String erro = correio.enviar(email, assunto, Correio.pagina("Olá, " + name, texto, "Palavra-passe provisória", password,
+                "Entrar no painel", link == null ? null : link + "/entrar", "Vai ter de escolher uma palavra-passe nova na primeira entrada. Se não esperava este email, pode ignorá-lo."));
+        if (erro == null) return Resultado.of(message + " A palavra-passe provisória foi enviada para " + email + ".");
+        return Resultado.of(message + " Atenção: o email não foi enviado (" + erro + "). Entregue estes dados ao utilizador.", "Email", email, "Palavra-passe provisória", password);
     }
 
     public Resultado reset(UUID companyId, UUID userId) {
         String password = Cripto.token(12);
-        String email = db.sql("UPDATE users SET password_hash = :p, must_change = true WHERE id = :id AND company_id = :c RETURNING email")
-                .param("p", encoder.encode(password)).param("id", userId).param("c", companyId).query(String.class).optional()
+        record Row(String email, String name) {}
+        Row u = db.sql("UPDATE users SET password_hash = :p, must_change = true WHERE id = :id AND company_id = :c RETURNING email, name")
+                .param("p", encoder.encode(password)).param("id", userId).param("c", companyId).query(Row.class).optional()
                 .orElseThrow(() -> new GatewayException(404, "Utilizador não encontrado."));
         tokens.revoke(userId);
-        return Resultado.of("Palavra-passe reposta.", "Email", email, "Palavra-passe provisória", password);
+        return entregar("Palavra-passe reposta.", u.name(), u.email(), password, "Nova palavra-passe no Gateway SISP",
+                "A sua palavra-passe do painel do Gateway SISP foi reposta. Entre com o seu email e a palavra-passe provisória abaixo.");
     }
 
     public record Utilizador(UUID id, String name, String email, String role, boolean active) {}
