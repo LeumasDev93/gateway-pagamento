@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // O Dockerfile usa a versão autónoma, sem node_modules
+  output: process.env.STANDALONE ? "standalone" : undefined,
   poweredByHeader: false,
   async headers() {
     return [
