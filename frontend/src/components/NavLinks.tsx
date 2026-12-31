@@ -19,8 +19,9 @@ export function NavLinks({ links }: { links: [string, string][] }) {
   const path = usePathname();
   return links.map(([href, label], i) => (
     <Link key={href} href={href} {...(href === "/docs" && { target: "_blank", rel: "noopener" })} aria-current={(i === 0 ? path === href : path.startsWith(href)) ? "page" : undefined}
-      className="flex shrink-0 items-center gap-3 rounded-xl px-3.5 py-2 text-[15px] font-medium text-[#4a5a64] hover:bg-white hover:text-tinta aria-[current=page]:bg-tinta aria-[current=page]:font-semibold aria-[current=page]:text-white lg:rounded-l-none lg:rounded-r-2xl lg:py-3 lg:pl-6">
-      <svg viewBox="0 0 24 24" aria-hidden="true" className="hidden h-5 w-5 shrink-0 lg:block" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={ICONES[i === 0 ? "" : href.split("/").pop()!] ?? ICONES.docs} /></svg>
+      className={`${href === "/docs" ? "lg:hidden " : ""}group relative flex shrink-0 items-center gap-3 rounded-xl px-3.5 py-2 text-[15px] font-medium text-[#4a5a64] hover:bg-white/70 hover:text-tinta aria-[current=page]:bg-white aria-[current=page]:font-bold aria-[current=page]:text-tinta aria-[current=page]:shadow-[0_1px_2px_rgba(20,33,43,.08),0_6px_16px_rgba(20,33,43,.07)] lg:py-3 lg:pl-5`}>
+      <span aria-hidden="true" className="absolute inset-y-2.5 left-0 hidden w-1 rounded-full bg-ouro group-aria-[current=page]:block max-lg:inset-x-3 max-lg:inset-y-auto max-lg:bottom-0 max-lg:h-1 max-lg:w-auto" />
+      <svg viewBox="0 0 24 24" aria-hidden="true" className="hidden h-5 w-5 shrink-0 group-aria-[current=page]:text-marca lg:block" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={ICONES[i === 0 ? "" : href.split("/").pop()!] ?? ICONES.docs} /></svg>
       {label}
       {/* A documentação abre noutro separador, para não sair do painel */}
       {href === "/docs" && <svg viewBox="0 0 24 24" aria-label="(abre noutro separador)" className="h-4 w-4 shrink-0 opacity-70" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 5h5v5M19 5l-8 8M10 6H6v12h12v-4" /></svg>}

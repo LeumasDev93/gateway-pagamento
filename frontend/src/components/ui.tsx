@@ -23,19 +23,19 @@ export function Shell({ user, title, links, children }: { user: User; title: str
         </div>
         {/* No telemóvel o menu desliza para o lado: a sombra à direita mostra que há mais */}
         <div className="relative lg:flex-1 lg:overflow-y-auto">
-          <nav aria-label="Menu" className="flex gap-1 overflow-x-auto px-3 py-3 pr-10 [scrollbar-width:none] lg:flex-col lg:gap-1.5 lg:overflow-visible lg:py-0 lg:pr-5 lg:pl-0"><NavLinks links={links} /></nav>
+          <nav aria-label="Menu" className="flex gap-1 overflow-x-auto px-3 py-3 pr-10 [scrollbar-width:none] lg:flex-col lg:gap-1.5 lg:overflow-visible lg:px-4 lg:py-0"><NavLinks links={links} /></nav>
           <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-linear-to-l from-[#e8eeed] to-transparent lg:hidden" />
         </div>
-        <div className="escuro relative mx-4 mt-4 hidden overflow-hidden rounded-3xl bg-tinta p-4 text-white lg:block">
+        {/* No computador a documentação fica aqui em baixo; o perfil e a saída estão na barra de topo */}
+        <div className="escuro relative mx-4 mt-4 hidden overflow-hidden rounded-3xl bg-tinta p-5 text-white lg:block">
           <span aria-hidden="true" className="absolute -top-12 -right-10 h-32 w-32 rounded-full bg-marca" />
           <div className="relative">
-            <Avatar nome={user.name} className="h-11 w-11 text-sm ring-2 ring-white/20" />
-            <p className="mt-3 truncate font-bold" title={user.name}>{user.name}</p>
-            <p className="truncate text-sm text-white/75">{PAPEL[user.role]}</p>
-            <div className="mt-4 flex gap-2">
-              <Link href="/perfil" className="flex-1 rounded-xl bg-white px-3 py-2 text-center text-sm font-bold text-tinta hover:bg-ouro">Perfil</Link>
-              <form action={logout}><button className="cursor-pointer rounded-xl bg-white/15 px-3 py-2 text-sm font-semibold hover:bg-white/25">Sair</button></form>
-            </div>
+            <svg viewBox="0 0 24 24" aria-hidden="true" className="h-7 w-7 text-ouro" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M7 4h7l4 4v12H7V4Zm7 0v4h4M10 12.5h5M10 16h5" /></svg>
+            <p className="mt-3 font-bold">Documentação da API</p>
+            <p className="mt-1 text-sm leading-snug text-white/75">Como criar pagamentos a partir da sua plataforma.</p>
+            <Link href="/docs" target="_blank" rel="noopener" className="mt-4 flex items-center justify-center gap-2 rounded-xl bg-white px-3 py-2 text-sm font-bold text-tinta hover:bg-ouro">
+              Abrir<svg viewBox="0 0 24 24" aria-label="(abre noutro separador)" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 5h5v5M19 5l-8 8M10 6H6v12h12v-4" /></svg>
+            </Link>
           </div>
         </div>
       </header>
@@ -49,9 +49,10 @@ export function Shell({ user, title, links, children }: { user: User; title: str
             {hoje}
             <svg viewBox="0 0 24 24" aria-hidden="true" className="h-[18px] w-[18px] text-marca" fill="currentColor"><path d="M8 3a1 1 0 0 1 1 1v1h6V4a1 1 0 1 1 2 0v1h1a2 2 0 0 1 2 2v2H4V7a2 2 0 0 1 2-2h1V4a1 1 0 0 1 1-1ZM4 11h16v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-7Z" /></svg>
           </span>
-          <Link href="/perfil" className="hidden h-11 items-center gap-2.5 rounded-xl border border-linha pr-4 pl-1.5 text-sm font-bold hover:border-marca md:inline-flex">
-            <Avatar nome={user.name} className="h-8 w-8 text-xs" /><span className="max-w-40 truncate">{user.name}</span>
+          <Link href="/perfil" className="hidden h-11 items-center gap-2.5 rounded-xl border border-linha pr-4 pl-1.5 text-sm font-bold hover:border-marca lg:inline-flex">
+            <Avatar nome={user.name} className="h-8 w-8 text-xs" /><span className="min-w-0"><span className="block max-w-40 truncate leading-tight">{user.name}</span><span className="block text-xs font-medium text-suave">{PAPEL[user.role]}</span></span>
           </Link>
+          <form action={logout} className="hidden lg:block"><button className="h-11 cursor-pointer rounded-xl bg-[#f1f4f3] px-4 text-sm font-bold text-tinta hover:bg-tinta hover:text-white">Sair</button></form>
         </div>
         <main className="painel w-full min-w-0 space-y-6 px-4 py-6 sm:px-8 2xl:px-10">{children}</main>
       </div>
