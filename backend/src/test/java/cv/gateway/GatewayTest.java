@@ -1,0 +1,381 @@
+package cv.gateway;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import com.sun.net.httpserver.HttpServer;
+import cv.gateway.pagamentos.PaymentService;
+import cv.gateway.seguranca.Cripto;
+import cv.gateway.webhooks.WebhookService;
+import java.net.*;
+import java.net.http.*;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+import java.sql.DriverManager;
+import java.util.*;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BooleanSupplier;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import org.junit.jupiter.api.*;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.web.util.HtmlUtils;
+import org.springframework.web.util.UriComponentsBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+/** Fluxo completo por HTTP, com PostgreSQL real, e isolamento entre empresas. */
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.DEFINED_PORT)
+class GatewayTest {
+    static final int PORT = 18080;
+    static final String BASE = "http://localhost:" + PORT;
+    static final String PAINEL_KEY = Cripto.token(32);
+    static final String MANAGER_PASSWORD = Cripto.token(16);
+    static final List<String[]> hooks = new CopyOnWriteArrayList<>();
+    static final AtomicInteger hookStatus = new AtomicInteger(200);
+    static HttpServer receiver;
+
+    @DynamicPropertySource
+    static void properties(DynamicPropertyRegistry r) throws Exception {
+        // O PostgreSQL fica em target/ porque criá-lo demora; a base começa sempre vazia
+        String url = DevApplication.database(Path.of("target/postgres-test").toAbsolutePath());
+        try (var c = DriverManager.getConnection(url); var st = c.createStatement()) {
+            st.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public");
+        }
+        r.add("spring.datasource.url", () -> url);
+        r.add("spring.config.import", () -> "");
+        r.add("server.port", () -> PORT);
+        r.add("gateway.app-url", () -> BASE);
+        r.add("gateway.encryption-key", () -> Base64.getEncoder().encodeToString(Cripto.bytes(32)));
+        r.add("gateway.painel-key", () -> PAINEL_KEY);
+        r.add("gateway.gestor-email", () -> "gestor@gateway.test");
+        r.add("gateway.gestor-password", () -> MANAGER_PASSWORD);
+        r.add("gateway.permitir-url-local", () -> true);
+    }
+
+    @AfterAll
+    static void stop() {
+        receiver.stop(0);
+    }
+
+    record Res(int status, String body, String location) {}
+
+    static class Company {
+        String id, session, clientId, secret, signing, token;
+    }
+
+    @Autowired JdbcClient db;
+    @Autowired PaymentService payments;
+    @Autowired WebhookService webhooks;
+    final JsonMapper json = new JsonMapper();
+    final HttpClient http = HttpClient.newHttpClient();
+    static String manager;
+    static Company a, b;
+    static int n;
+
+    Res send(String method, String url, Object body, String... headers) {
+        try {
+            var r = HttpRequest.newBuilder(URI.create(url.startsWith("http") ? url : BASE + url));
+            if (headers.length > 0) r.headers(headers);
+            if (body instanceof String s) r.header("Content-Type", "application/x-www-form-urlencoded").method(method, HttpRequest.BodyPublishers.ofString(s));
+            else if (body != null) r.header("Content-Type", "application/json").method(method, HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body)));
+            else r.method(method, HttpRequest.BodyPublishers.noBody());
+            var res = http.send(r.build(), HttpResponse.BodyHandlers.ofString());
+            return new Res(res.statusCode(), res.body(), res.headers().firstValue("Location").orElse(null));
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    Res painel(String session, String method, String path, Object body) {
+        return send(method, "/interno" + path, body, "X-Painel-Key", PAINEL_KEY, "X-Cliente-IP", "1.2.3.4", "Authorization", "Bearer " + session);
+    }
+
+    JsonNode ok(Res r) {
+        assertTrue(r.status() < 300, r.status() + " " + r.body());
+        return json.readTree(r.body());
+    }
+
+    String login(String email, String password) {
+        return ok(painel("", "POST", "/entrar", Map.of("email", email, "password", password))).get("token").asString();
+    }
+
+    static String secret(JsonNode result, int i) {
+        return result.get("secrets").get(i).get("value").asString();
+    }
+
+    Company company(String name) {
+        var c = new Company();
+        var created = ok(painel(manager, "POST", "/gestor/empresas", Map.of("empresa", Map.of("nome", name, "email", "apoio@" + name + ".test"), "adminNome", "Admin", "adminEmail", "admin@" + name + ".test")));
+        String first = login(secret(created, 0), secret(created, 1));
+        assertEquals(403, painel(first, "GET", "/empresa/pagamentos", null).status(), "tem de mudar a palavra-passe primeiro");
+        c.session = ok(painel(first, "POST", "/conta/senha", Map.of("atual", secret(created, 1), "nova", Cripto.token(16)))).get("token").asString();
+        assertEquals(401, painel(first, "GET", "/conta", null).status(), "a sessão antiga termina");
+        c.id = db.sql("SELECT id::text FROM companies WHERE name = :n").param("n", name).query(String.class).single();
+        client(c, "teste");
+        return c;
+    }
+
+    void client(Company c, String environment) {
+        var r = ok(painel(c.session, "POST", "/empresa/admin/integracoes", Map.of("nome", "Loja", "ambiente", environment, "returnUrl", "http://localhost:9/retorno?loja=1",
+                "webhookUrl", "http://127.0.0.1:" + receiver.getAddress().getPort() + "/hook")));
+        c.clientId = secret(r, 0);
+        c.secret = secret(r, 1);
+        c.signing = secret(r, 2);
+        c.token = ok(send("POST", "/api/v1/authorize", Map.of("clientId", c.clientId, "clientSecret", c.secret))).get("accessToken").asString();
+    }
+
+    @BeforeEach
+    void setup() throws Exception {
+        if (manager != null) return;
+        receiver = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        receiver.createContext("/", x -> {
+            hooks.add(new String[] {new String(x.getRequestBody().readAllBytes(), StandardCharsets.UTF_8), x.getRequestHeaders().getFirst("X-Gateway-Signature")});
+            x.sendResponseHeaders(hookStatus.get(), -1);
+            x.close();
+        });
+        receiver.start();
+        manager = login("gestor@gateway.test", MANAGER_PASSWORD);
+        a = company("alfa");
+        b = company("beta");
+    }
+
+    Res api(Company c, String method, String path, Object body) {
+        return send(method, "/api/v1/pagamentos" + path, body, "Authorization", "Bearer " + c.token, "X-Client-Id", c.clientId);
+    }
+
+    Res intent(Company c, Object... changes) {
+        var m = new HashMap<String, Object>(Map.of("amount", 1500.5, "currency", "CVE", "email", "cliente@exemplo.test", "billAddrCity", "Praia", "billAddrCountry", "132",
+                "billAddrLine1", "Rua \"A\" & B", "billAddrPostCode", "7600", "merchantRef", "ENC-" + ++n));
+        for (int i = 0; i < changes.length; i += 2) m.put((String) changes[i], changes[i + 1]);
+        return api(c, "POST", "/intencao/compras", m);
+    }
+
+    record Form(String action, Map<String, String> fields) {
+        String encode(String... changes) {
+            var m = new LinkedHashMap<>(fields);
+            for (int i = 0; i < changes.length; i += 2) m.put(changes[i], changes[i + 1]);
+            return m.entrySet().stream().map(e -> URLEncoder.encode(e.getKey(), StandardCharsets.UTF_8) + "=" + URLEncoder.encode(e.getValue(), StandardCharsets.UTF_8)).collect(Collectors.joining("&"));
+        }
+    }
+
+    static List<Form> forms(String html) {
+        return Pattern.compile("<form[^>]*action=\"([^\"]+)\".*?</form>", Pattern.DOTALL).matcher(html).results().map(m -> {
+            var f = new LinkedHashMap<String, String>();
+            Pattern.compile("name=\"([^\"]+)\" value=\"([^\"]*)\"").matcher(m.group()).results().forEach(x -> f.put(x.group(1), HtmlUtils.htmlUnescape(x.group(2))));
+            return new Form(HtmlUtils.htmlUnescape(m.group(1)), f);
+        }).toList();
+    }
+
+    /** Abre o checkout e o simulador: devolve pagar, recusar e cancelar. */
+    List<Form> open(JsonNode intent) {
+        Form sisp = forms(send("GET", intent.get("checkoutUrl").asString(), null).body()).get(0);
+        return forms(send("POST", sisp.action(), sisp.encode()).body());
+    }
+
+    Res post(Form f, String... changes) {
+        return send("POST", f.action(), f.encode(changes));
+    }
+
+    static void await(BooleanSupplier done, String what) throws InterruptedException {
+        for (int i = 0; i < 100; i++) {
+            if (done.getAsBoolean()) return;
+            Thread.sleep(50);
+        }
+        fail("Tempo esgotado: " + what);
+    }
+
+    static List<String[]> hooksFor(String ref) {
+        return hooks.stream().filter(h -> h[0].contains(ref)).toList();
+    }
+
+    String status(Company c, String ref) {
+        return ok(api(c, "GET", "/intencao/" + ref, null)).get("status").asString();
+    }
+
+    String pay(Company c) {
+        var i = ok(intent(c));
+        assertEquals(303, post(open(i).get(0)).status());
+        return i.get("reference").asString();
+    }
+
+    @Test
+    void autenticacaoDaApi() {
+        assertEquals(401, send("POST", "/api/v1/authorize", Map.of("clientId", a.clientId, "clientSecret", "errado")).status());
+        assertEquals(400, send("POST", "/api/v1/authorize", Map.of("clientId", a.clientId)).status());
+        assertEquals(401, send("GET", "/api/v1/pagamentos", null).status());
+        assertEquals(403, send("GET", "/api/v1/pagamentos", null, "Authorization", "Bearer " + a.token, "X-Client-Id", b.clientId).status());
+        assertEquals(401, send("GET", "/api/v1/pagamentos", null, "Authorization", "Bearer " + a.session, "X-Client-Id", a.clientId).status(), "sessão do painel não serve na API");
+        assertEquals(401, painel(a.token, "GET", "/conta", null).status(), "token da API não serve no painel");
+    }
+
+    @Test
+    void validacaoDaIntencao() {
+        Object[][] bad = {{"amount", -1}, {"amount", 1.234}, {"amount", "10"}, {"currency", "EUR"}, {"email", "x"}, {"merchantRef", ""}, {"billAddrCountry", "CV"}};
+        for (Object[] c : bad) assertEquals(400, intent(a, c).status(), Arrays.toString(c));
+        assertEquals(201, intent(a, "merchantRef", "DUP").status());
+        assertEquals(409, intent(a, "merchantRef", "DUP").status());
+        assertEquals(201, intent(b, "merchantRef", "DUP").status(), "outra empresa pode usar a mesma referência");
+        assertEquals(501, api(a, "POST", "/intencao/recarga", Map.of()).status());
+    }
+
+    @Test
+    void pagamentoComSucesso() throws Exception {
+        var i = ok(intent(a, "merchantRef", "Enc & ção/1"));
+        String ref = i.get("reference").asString();
+        assertEquals("PENDENTE", i.get("status").asString());
+        assertEquals(404, send("GET", "/pagamento/checkout/" + ref + "?sessionId=errada", null).status());
+        assertEquals(404, painel("", "GET", "/recibo/" + ref, null).status(), "sem recibo antes de pagar");
+        var f = open(i);
+
+        assertEquals(400, post(f.get(0), "merchantRespPurchaseAmount", "1").status());
+        assertEquals(400, post(f.get(0), "resultFingerPrint", "falso").status());
+        assertEquals(400, post(f.get(2), "merchantRespMerchantSession", "Sxxxxxxxxxxxxxx").status());
+        assertEquals("PENDENTE", status(a, ref));
+
+        var res = post(f.get(0));
+        assertEquals(303, res.status());
+        var q = UriComponentsBuilder.fromUriString(res.location()).build().getQueryParams().toSingleValueMap();
+        assertEquals("PAGO", q.get("status"));
+        assertEquals("1", q.get("loja"));
+        assertEquals("Enc & ção/1", URLDecoder.decode(q.get("merchantRef"), StandardCharsets.UTF_8));
+        var v = Map.of("reference", ref, "hmacFingerprint", q.get("fingerprint"));
+        assertTrue(ok(api(a, "POST", "/validar-hmac", v)).get("valido").asBoolean());
+        assertFalse(ok(api(a, "POST", "/validar-hmac", Map.of("reference", ref, "hmacFingerprint", "0"))).get("valido").asBoolean());
+        assertEquals(404, api(b, "POST", "/validar-hmac", v).status());
+
+        await(() -> !hooksFor(ref).isEmpty(), "webhook");
+        String[] hook = hooksFor(ref).get(0);
+        String t = hook[1].split(",")[0].substring(2);
+        assertEquals("t=" + t + ",v1=" + Cripto.hmac(a.signing, t + "." + hook[0]), hook[1]);
+        assertFalse(hook[0].contains("4242424242424242"));
+        assertFalse(db.sql("SELECT raw_callback::text FROM payments WHERE reference = CAST(:r AS uuid)").param("r", ref).query(String.class).single().contains("4242424242424242"));
+
+        post(f.get(2));
+        post(f.get(0));
+        assertEquals("PAGO", status(a, ref), "um cancelamento posterior não desfaz o pagamento");
+        Thread.sleep(300);
+        assertEquals(1, hooksFor(ref).size(), "a repetição não duplica o aviso");
+        assertEquals(200, painel("", "GET", "/recibo/" + ref, null).status());
+    }
+
+    @Test
+    void canceladoRecusadoExpiradoESucessoTardio() {
+        var f = open(ok(intent(a)));
+        assertTrue(post(f.get(2)).location().contains("status=CANCELADO"));
+        assertTrue(post(f.get(0)).location().contains("status=PAGO"), "cobrança confirmada prevalece");
+        assertTrue(post(open(ok(intent(a))).get(1)).location().contains("status=FALHA"));
+
+        var i = ok(intent(a));
+        String ref = i.get("reference").asString();
+        db.sql("UPDATE payments SET expires_at = now() - interval '1 minute' WHERE reference = CAST(:r AS uuid)").param("r", ref).update();
+        assertEquals(410, send("GET", i.get("checkoutUrl").asString(), null).status());
+        payments.expirePending();
+        assertEquals("EXPIRADO", status(a, ref));
+    }
+
+    @Test
+    void isolamentoEntreEmpresas() {
+        String ref = pay(a);
+        assertEquals(404, api(b, "GET", "/intencao/" + ref, null).status());
+        assertFalse(api(b, "GET", "?limit=100", null).body().contains(ref));
+        assertTrue(api(a, "GET", "?limit=100&status=PAGO", null).body().contains(ref));
+        assertEquals(200, painel(a.session, "GET", "/empresa/pagamentos/" + ref, null).status());
+        assertEquals(404, painel(b.session, "GET", "/empresa/pagamentos/" + ref, null).status());
+        assertFalse(painel(b.session, "GET", "/empresa/pagamentos?ambiente=teste&empresa=" + a.id + "&companyId=" + a.id, null).body().contains(ref));
+
+        String clientA = db.sql("SELECT id::text FROM api_clients WHERE client_id = :c").param("c", a.clientId).query(String.class).single();
+        String userA = db.sql("SELECT id::text FROM users WHERE company_id = CAST(:c AS uuid)").param("c", a.id).query(String.class).single();
+        assertEquals(404, painel(b.session, "POST", "/empresa/admin/integracoes/" + clientA + "/segredo", null).status());
+        assertEquals(404, painel(b.session, "PUT", "/empresa/admin/integracoes/" + clientA + "/estado", Map.of("active", false)).status());
+        assertEquals(404, painel(b.session, "PUT", "/empresa/admin/integracoes/" + clientA, Map.of("returnUrl", "https://mau.test")).status());
+        assertEquals(404, painel(b.session, "PUT", "/empresa/admin/utilizadores/" + userA + "/estado", Map.of("active", false)).status());
+        assertEquals("PAGO", status(a, ref), "as chaves da empresa A continuam a funcionar");
+    }
+
+    @Test
+    void permissoesDoPainel() {
+        for (String p : List.of("/gestor/empresas", "/gestor/empresas/" + a.id, "/gestor/pagamentos")) {
+            assertEquals(403, painel(b.session, "GET", p, null).status(), p);
+            assertEquals(401, painel("", "GET", p, null).status(), p);
+            assertEquals(200, painel(manager, "GET", p, null).status(), p);
+        }
+        assertEquals(404, send("GET", "/interno/gestor/empresas", null, "Authorization", "Bearer " + manager).status(), "sem a chave do frontend");
+        assertEquals(403, painel(manager, "GET", "/empresa/pagamentos", null).status());
+
+        var r = ok(painel(b.session, "POST", "/empresa/admin/utilizadores", Map.of("nome", "Leitor", "email", "leitor@beta.test", "perfil", "LEITURA")));
+        String reader = login("leitor@beta.test", secret(r, 1));
+        reader = ok(painel(reader, "POST", "/conta/senha", Map.of("atual", secret(r, 1), "nova", Cripto.token(16)))).get("token").asString();
+        assertEquals(200, painel(reader, "GET", "/empresa/pagamentos", null).status());
+        assertEquals(403, painel(reader, "GET", "/empresa/admin/integracoes", null).status());
+        assertEquals(403, painel(reader, "POST", "/empresa/admin/utilizadores", Map.of()).status());
+        assertEquals(400, painel(b.session, "POST", "/empresa/admin/utilizadores", Map.of("nome", "X", "email", "x@beta.test", "perfil", "GESTOR")).status());
+    }
+
+    @Test
+    void producaoSeparadaESuspensao() {
+        var c = company("gama");
+        assertEquals(400, painel(c.session, "POST", "/empresa/admin/integracoes", Map.of("nome", "P", "ambiente", "producao", "returnUrl", "https://loja.test")).status());
+        String sisp = "/gestor/empresas/" + c.id + "/sisp/producao";
+        assertEquals(400, painel(manager, "PUT", sisp, Map.of("posId", "123")).status(), "código obrigatório");
+        for (String url : List.of("https://mau.test/x", "http://mc.vinti4net.cv/x", "https://mauvinti4.cv/x", "https://vinti4.cv.mau.test/x"))
+            assertEquals(400, painel(manager, "PUT", sisp, Map.of("posId", "123", "posAutCode", "codigo-secreto", "initUrl", url)).status(), url);
+        ok(painel(manager, "PUT", sisp, Map.of("posId", "123", "posAutCode", "codigo-secreto")));
+        assertFalse(painel(manager, "GET", "/gestor/empresas/" + c.id, null).body().contains("codigo-secreto"));
+        assertFalse(db.sql("SELECT pos_aut_code_enc FROM sisp_configs WHERE company_id = CAST(:c AS uuid)").param("c", c.id).query(String.class).single().contains("codigo-secreto"));
+
+        String test = pay(c);
+        client(c, "producao");
+        assertEquals(404, api(c, "GET", "/intencao/" + test, null).status(), "produção não vê pagamentos de teste");
+        Form form = forms(send("GET", ok(intent(c)).get("checkoutUrl").asString(), null).body()).get(0);
+        assertTrue(form.action().startsWith("https://mc.vinti4net.cv/"), form.action());
+        assertTrue(form.action().contains("FingerPrint=" + URLEncoder.encode(form.fields().get("fingerprint"), StandardCharsets.UTF_8)), form.action());
+        assertFalse(form.toString().contains("codigo-secreto"));
+        assertEquals(404, send("POST", "/api/simulador", form.encode()).status(), "sem simulador em produção");
+
+        ok(painel(manager, "PUT", "/gestor/empresas/" + c.id + "/estado", Map.of("active", false)));
+        assertEquals(401, api(c, "GET", "", null).status());
+        assertEquals(401, painel(c.session, "GET", "/conta", null).status());
+    }
+
+    @Test
+    void segredoTrocadoRevogaTokens() {
+        var c = company("delta");
+        String id = db.sql("SELECT id::text FROM api_clients WHERE client_id = :c").param("c", c.clientId).query(String.class).single();
+        ok(painel(c.session, "POST", "/empresa/admin/integracoes/" + id + "/segredo", null));
+        assertEquals(401, api(c, "GET", "", null).status());
+        assertEquals(401, send("POST", "/api/v1/authorize", Map.of("clientId", c.clientId, "clientSecret", c.secret)).status());
+    }
+
+    @Test
+    void webhookComFalhaVoltaATentar() throws Exception {
+        var c = company("epsilon");
+        hookStatus.set(500);
+        try {
+            String ref = pay(c);
+            BooleanSupplier failed = () -> painel(c.session, "GET", "/empresa/pagamentos/" + ref, null).body().contains("A plataforma respondeu 500");
+            await(failed, "registo da falha");
+            hookStatus.set(200);
+            webhooks.deliverDue(null);
+            assertEquals(1, hooksFor(ref).size(), "espera antes de repetir");
+            db.sql("UPDATE webhook_deliveries SET next_attempt_at = now() WHERE payment_ref = CAST(:r AS uuid)").param("r", ref).update();
+            webhooks.deliverDue(null);
+            await(() -> painel(c.session, "GET", "/empresa/pagamentos/" + ref, null).body().contains("ENTREGUE"), "nova entrega");
+            assertEquals(2, hooksFor(ref).size());
+        } finally {
+            hookStatus.set(200);
+        }
+    }
+
+    @Test
+    void limiteDeTentativasDeEntrada() {
+        int last = 0;
+        for (int i = 0; i < 11; i++)
+            last = send("POST", "/interno/entrar", Map.of("email", "alvo@x.test", "password", "x"), "X-Painel-Key", PAINEL_KEY, "X-Cliente-IP", "9.9.9.9").status();
+        assertEquals(429, last);
+    }
+}
