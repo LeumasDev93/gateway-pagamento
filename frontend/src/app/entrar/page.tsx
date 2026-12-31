@@ -1,18 +1,22 @@
 import { login } from "@/app/actions";
 import { ActionForm } from "@/components/ActionForm";
-import { Field } from "@/components/ui";
+import { Entrada } from "@/components/Entrada";
+import { PasswordField } from "@/components/PasswordField";
+
+export const metadata = { title: "Entrar · Gateway SISP" };
 
 export default function Entrar() {
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center px-4">
-      <div className="card">
-        <h1 className="mb-4 text-xl font-semibold">Entrar no gateway</h1>
-        <ActionForm action={login} submit="Entrar">
-          <Field label="Email" name="email" type="email" autoComplete="username" required />
-          <Field label="Palavra-passe" name="password" type="password" autoComplete="current-password" required />
-        </ActionForm>
-      </div>
-      <a href="/docs" className="ligacao mt-4 text-center text-sm">Documentação da API</a>
-    </main>
+    <Entrada title="Entrar na sua conta" intro="Veja os pagamentos e as integrações da sua empresa."
+      footer={<>Vai integrar pagamentos? <a href="/docs" className="ligacao">Documentação da API</a></>}>
+      <ActionForm action={login} submit="Entrar" pendingLabel="A entrar…" large className="space-y-5">
+        <div>
+          <label htmlFor="email" className="rotulo">Email</label>
+          <input id="email" name="email" type="email" autoComplete="username" autoCapitalize="none" required className="campo-g" />
+        </div>
+        <PasswordField label="Palavra-passe" name="password" autoComplete="current-password" required />
+      </ActionForm>
+      <p className="mt-6 text-sm text-suave">Esqueceu-se da palavra-passe? Peça uma nova ao administrador da sua empresa.</p>
+    </Entrada>
   );
 }
