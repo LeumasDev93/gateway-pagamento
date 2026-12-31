@@ -7,7 +7,7 @@ import java.util.List;
 public record Resultado(String ok, List<Segredo> secrets) {
     public record Segredo(String label, String value) {}
 
-    static Resultado of(String message, String... pairs) {
+    public static Resultado of(String message, String... pairs) {
         var secrets = new ArrayList<Segredo>();
         for (int i = 0; i < pairs.length; i += 2) secrets.add(new Segredo(pairs[i], pairs[i + 1]));
         return new Resultado(message, secrets.isEmpty() ? null : secrets);

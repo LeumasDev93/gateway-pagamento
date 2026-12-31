@@ -3,7 +3,7 @@ import { cache } from "react";
 import { redirect } from "next/navigation";
 import { call } from "./backend";
 
-export type User = { id: string; companyId: string | null; companyName: string | null; role: "GESTOR" | "ADMIN" | "LEITURA"; name: string; email: string; mustChange: boolean };
+export type User = { id: string; companyId: string | null; companyName: string | null; role: "GESTOR" | "ADMIN" | "LEITURA"; name: string; email: string; mustChange: boolean; sso: boolean };
 
 /** As permissões são verificadas no backend; aqui só se escolhe que ecrã mostrar. */
 export const getUser = cache(async (): Promise<User | null> => {

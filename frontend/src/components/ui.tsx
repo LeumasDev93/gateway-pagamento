@@ -16,7 +16,7 @@ export function Shell({ user, title, links, children }: { user: User; title: str
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-3 text-sm">
-            <Link href="/senha" className="text-suave hover:underline">{user.name}</Link>
+            {user.sso ? <span className="text-suave">{user.name}</span> : <Link href="/senha" className="text-suave hover:underline">{user.name}</Link>}
             <form action={logout}><button className="btn-sec">Sair</button></form>
           </div>
         </div>
