@@ -14,6 +14,8 @@ export default async function Docs() {
       <p>Aceite pagamentos Vinti4, Visa e Mastercard na sua plataforma. As chaves criam-se no painel, em Integração. Use-as só no servidor, nunca no browser nem numa app.</p>
       <p>As chaves de teste nunca cobram dinheiro. As de produção cobram sempre. Cada chave só vê os pagamentos da sua empresa e do seu ambiente.</p>
 
+      <p><a className="ligacao" href={`${base}/swagger`}>Abrir o Swagger</a>, para ver todos os campos e experimentar os pedidos com as chaves de teste.</p>
+
       <H>1. Obter o token</H>
       <Code>{`curl -X POST ${base}/api/v1/authorize \\
   -H 'Content-Type: application/json' \\

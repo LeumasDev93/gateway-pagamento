@@ -40,6 +40,8 @@ $b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create
 
 **Deploy** e confirmar que `https://api-pagamentos.exemplo.cv/actuator/health` responde `"status":"UP"`.
 
+O Swagger fica em `https://api-pagamentos.exemplo.cv/swagger`. É público, para as empresas poderem integrar.
+
 ### Criar o primeiro gestor
 
 No recurso da API, separador **Terminal**:
