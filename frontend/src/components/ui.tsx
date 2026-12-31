@@ -49,17 +49,9 @@ export function Topo({ title, children }: { title: React.ReactNode; children?: R
   return <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3"><h1 className="min-w-0 break-words">{title}</h1>{children}</div>;
 }
 
-/** Formulário que só abre quando é preciso. */
-export function Abrir({ label, open, children }: { label: string; open?: boolean; children: React.ReactNode }) {
-  return (
-    <details open={open} className="card group">
-      <summary className="-m-5 cursor-pointer list-none rounded-xl p-5 text-lg font-bold text-marca outline-offset-[-3px] hover:bg-fundo focus-visible:outline-3 focus-visible:outline-marca [&::-webkit-details-marker]:hidden">
-        <span aria-hidden="true" className="mr-2 inline-block w-4 text-center group-open:rotate-45">+</span>{label}
-      </summary>
-      <div className="mt-7">{children}</div>
-    </details>
-  );
-}
+export const Ponto = ({ ok, children }: { ok: boolean; children: React.ReactNode }) => (
+  <span className="inline-flex items-center gap-2 whitespace-nowrap"><i className={`h-2.5 w-2.5 rounded-full ${ok ? "bg-green-600" : "bg-slate-400"}`} />{children}</span>
+);
 
 export function EnvTabs({ base, env }: { base: string; env: Environment }) {
   return (
