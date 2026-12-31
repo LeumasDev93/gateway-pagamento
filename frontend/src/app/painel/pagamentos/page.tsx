@@ -8,7 +8,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
   const data = await get<PaymentsPage>(`/empresa/pagamentos?${pageQuery()}`);
   return (
     <>
-      <Topo title="Movimentos"><a className="btn-sec" href={`/painel/exportar?${query(1)}`}>Exportar CSV</a></Topo>
+      <Topo title="Movimentos"><a className="btn-sec" href={`/painel/exportar?${query(1)}`} download>Exportar CSV</a></Topo>
       <PaymentFilters f={raw} env={environment} />
       <SummaryCards rows={data.totals} env={environment} />
       <PaymentsTable rows={data.rows} href="/painel/pagamentos" />

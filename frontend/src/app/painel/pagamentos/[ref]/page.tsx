@@ -1,11 +1,10 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/ActionForm";
-import { Ponto, StatusBadge, Topo } from "@/components/ui";
+import { Ponto, Seccao, StatusBadge, Topo } from "@/components/ui";
 import { requireCompany } from "@/lib/auth";
 import { get } from "@/lib/backend";
 import type { Payment } from "@/lib/types";
-import { dateTime, envLabel, isUuid, money } from "@/lib/util";
+import { amount, dateTime, envLabel, isUuid } from "@/lib/util";
 import { resendWebhook } from "../../actions";
 
 export default async function Page({ params }: { params: Promise<{ ref: string }> }) {
@@ -30,28 +29,26 @@ export default async function Page({ params }: { params: Promise<{ ref: string }
   ];
   return (
     <>
-      <p><Link className="ligacao" href={`/painel/pagamentos?ambiente=${p.environment}`}>← Movimentos</Link></p>
-      <Topo title={p.merchantRef}>{p.status === "PAGO" && <a className="btn-sec" href={`/pagamento/recibo/${p.reference}`}>Ver recibo</a>}</Topo>
+      <Topo title={p.merchantRef} back={[`/painel/pagamentos?ambiente=${p.environment}`, "Movimentos"]}>{p.status === "PAGO" && <a className="btn-sec" href={`/pagamento/recibo/${p.reference}`}>Ver recibo</a>}</Topo>
       <section className="grid overflow-hidden rounded-xl bg-marca text-white sm:grid-cols-[minmax(0,1fr)_auto]">
         <div className="p-6 sm:p-8">
-          <p className="text-[clamp(2.25rem,5.2vw,3.75rem)] leading-none font-extrabold tabular-nums">{money(p.amount)}</p>
+          <p className="leading-none font-extrabold whitespace-nowrap tabular-nums"><span className="text-[clamp(2.25rem,4.6vw,3.5rem)]">{amount(p.amount)}</span> <span className="text-[clamp(1.125rem,2vw,1.5rem)] font-bold text-white/85">CVE</span></p>
           <p className="mt-4 text-white/85">{p.message || "À espera do pagamento do cliente."}</p>
         </div>
         <div className="flex items-center bg-marca-escura px-6 py-4 text-lg sm:px-10"><StatusBadge status={p.status} /></div>
       </section>
-      <dl className="grid gap-x-8 gap-y-5 sm:grid-cols-2 xl:grid-cols-3">{details.map(([k, v]) => <div key={k}><dt className="text-sm text-suave">{k}</dt><dd className="font-medium break-words">{v || "—"}</dd></div>)}</dl>
-      <section className="card">
-        <h2 className="mb-3 text-lg font-semibold">Avisos enviados à sua plataforma</h2>
-        {!hooks.length && <p className="text-sm text-suave">Nenhum aviso para este pagamento.</p>}
-        <ul className="divide-y divide-linha text-[15px]">
+      <dl className="card grid gap-x-8 gap-y-5 sm:grid-cols-2 xl:grid-cols-3">{details.map(([k, v]) => <div key={k} className="min-w-0"><dt className="text-sm text-suave">{k}</dt><dd className={`font-medium break-words ${v ? "" : "text-suave"}`}>{v || "—"}</dd></div>)}</dl>
+      <Seccao title="Avisos enviados à sua plataforma" intro="Os webhooks deste pagamento. Um aviso que falhou pode ser reenviado.">
+        {!hooks.length && <p className="text-suave">Nenhum aviso para este pagamento. Só há avisos quando a plataforma tem um URL de webhook.</p>}
+        <ul className={`divide-y divide-linha text-[15px] ${hooks.length ? "border-y border-linha" : ""}`}>
           {hooks.map((h) => (
             <li key={h.id} className="flex flex-wrap items-center justify-between gap-3 py-3.5">
               <span className="min-w-0"><Ponto ok={h.status === "ENTREGUE"}>{h.status === "ENTREGUE" ? "Entregue" : h.status === "FALHOU" ? "Falhou" : "Em espera"}</Ponto> · {h.event}<br /><span className="break-words text-suave">{dateTime(h.createdAt)} · {h.attempts === 1 ? "1 tentativa" : `${h.attempts} tentativas`}{h.lastError && ` · ${h.lastError}`}</span></span>
-              {h.status !== "ENTREGUE" && user.role === "ADMIN" && <ActionForm action={resendWebhook.bind(null, h.id)} submit="Reenviar" secondary />}
+              {h.status !== "ENTREGUE" && user.role === "ADMIN" && <ActionForm action={resendWebhook.bind(null, h.id)} submit="Reenviar" secondary className="flex flex-wrap items-center justify-end gap-3" />}
             </li>
           ))}
         </ul>
-      </section>
+      </Seccao>
     </>
   );
 }

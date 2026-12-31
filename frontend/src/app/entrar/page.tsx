@@ -1,5 +1,6 @@
 import { login } from "@/app/actions";
 import { ActionForm } from "@/components/ActionForm";
+import { Aviso } from "@/components/Aviso";
 import { Entrada } from "@/components/Entrada";
 import { PasswordField } from "@/components/PasswordField";
 import { call } from "@/lib/backend";
@@ -20,7 +21,7 @@ export default async function Entrar({ searchParams }: { searchParams: Promise<{
   return (
     <Entrada title="Entrar na sua conta" intro="Veja os pagamentos e as integrações da sua empresa."
       footer={<>Vai integrar pagamentos? <a href="/docs" className="ligacao">Documentação da API</a></>}>
-      {erro && <p role="alert" className="mb-6 rounded-lg bg-red-50 p-3.5 text-sm font-medium text-red-800">{erro}</p>}
+      {erro && <Aviso tom="erro" className="mb-6">{erro}</Aviso>}
       <ActionForm action={login} submit="Entrar" pendingLabel="A entrar…" large className="space-y-5">
         <div>
           <label htmlFor="email" className="rotulo">Email</label>
@@ -28,12 +29,12 @@ export default async function Entrar({ searchParams }: { searchParams: Promise<{
         </div>
         <PasswordField label="Palavra-passe" name="password" autoComplete="current-password" required />
       </ActionForm>
-      <p className="mt-6 text-sm text-suave">Esqueceu-se da palavra-passe? Peça uma nova ao administrador da sua empresa.</p>
+      <p className="mt-5 text-sm text-suave">Esqueceu-se da palavra-passe? Peça uma nova ao administrador da sua empresa.</p>
       {ativo && (
-        <div className="mt-8 border-t border-linha pt-6">
-          <p className="mb-3 text-sm text-suave">Gere o gateway?</p>
+        <div className="mt-8">
+          <p className="mb-5 flex items-center gap-3 text-sm text-suave before:h-px before:flex-1 before:bg-linha after:h-px after:flex-1 after:bg-linha">ou, se gere o gateway</p>
           {/* Não é um Link: o endereço não pode ser pedido antes do clique */}
-          <a href="/api/auth/portal" className="btn-g border border-marca bg-white text-marca hover:bg-fundo">Entrar com o Portal 360</a>
+          <a href="/api/auth/portal" className="btn-g-sec">Entrar com o Portal 360</a>
         </div>
       )}
     </Entrada>

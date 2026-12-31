@@ -1,5 +1,6 @@
 "use client";
 
+import { Aviso } from "./Aviso";
 import { Copiar } from "./Copiar";
 import { startTransition, useActionState, useEffect, useRef } from "react";
 
@@ -11,15 +12,17 @@ export function ActionForm({
   children,
   submit,
   secondary,
+  danger,
   large,
   pendingLabel = "A guardar…",
   confirm,
-  className = "space-y-3",
+  className = "space-y-4",
 }: {
   action: (prev: ActionState, data: FormData) => Promise<ActionState>;
   children?: React.ReactNode;
   submit: string;
   secondary?: boolean;
+  danger?: boolean;
   large?: boolean;
   pendingLabel?: string;
   confirm?: string;
@@ -31,6 +34,13 @@ export function ActionForm({
     if (state?.secrets) form.current?.reset();
   }, [state]);
 
+  const feedback = (
+    <>
+      {state?.error && <Aviso tom="erro" className="w-full basis-full">{state.error}</Aviso>}
+      {/* O backend junta avisos ao sucesso, por exemplo "Atenção: o portal não respondeu" */}
+      {state?.ok && <Aviso tom={state.ok.includes("Atenção") ? "atencao" : "ok"} className="w-full basis-full">{state.ok}</Aviso>}
+    </>
+  );
   return (
     <form
       ref={form}
@@ -43,19 +53,20 @@ export function ActionForm({
       }}
     >
       {children}
-      <button className={large ? "btn-g" : secondary ? "btn-sec" : "btn"} disabled={pending}>
+      {/* Na entrada, o erro fica por cima do botão, junto dos campos */}
+      {large && feedback}
+      <button className={large ? "btn-g" : danger ? "btn-perigo" : secondary ? "btn-sec" : "btn"} disabled={pending}>
         {pending ? pendingLabel : submit}
       </button>
-      {state?.error && <p role="alert" className="text-sm text-red-700">{state.error}</p>}
-      {state?.ok && <p role="status" className="text-sm text-green-800">{state.ok}</p>}
+      {!large && feedback}
       {state?.secrets && (
-        <div className="rounded-lg bg-ouro/20 p-4 text-sm">
-          <p className="mb-2 font-medium">Copie agora: não volta a ser mostrado.</p>
+        <div className="w-full basis-full rounded-lg border border-ouro bg-ouro/15 p-4 text-sm">
+          <p className="mb-3 font-bold">Copie agora. Estes dados não voltam a ser mostrados.</p>
           <dl className="space-y-3">
             {state.secrets.map((s) => (
               <div key={s.label}>
-                <dt className="text-suave">{s.label}</dt>
-                <dd><Copiar value={s.value} label={s.label} /></dd>
+                <dt className="font-medium text-[#5c3d00]">{s.label}</dt>
+                <dd className="mt-1"><Copiar value={s.value} label={s.label} /></dd>
               </div>
             ))}
           </dl>
