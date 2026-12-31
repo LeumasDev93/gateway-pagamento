@@ -23,7 +23,7 @@ export default async function Page({ params }: { params: Promise<{ ref: string }
     ["Cartão", p.panMasked],
     ["Cliente", p.email],
     ["Descrição", p.description],
-    ["Integração", p.clientName],
+    ["Plataforma", p.clientName],
     ["Criado em", dateTime(p.createdAt)],
     ["Pago em", p.paidAt ? dateTime(p.paidAt) : null],
   ];
@@ -39,7 +39,7 @@ export default async function Page({ params }: { params: Promise<{ ref: string }
       </section>
       <dl className="card grid gap-x-8 gap-y-5 sm:grid-cols-2 xl:grid-cols-3">{details.map(([k, v]) => <div key={k} className="min-w-0"><dt className="text-sm text-suave">{k}</dt><dd className={`font-medium break-words ${v ? "" : "text-suave"}`}>{v || "—"}</dd></div>)}</dl>
       <Seccao title="Avisos enviados à sua plataforma" intro="Os webhooks deste pagamento. Um aviso que falhou pode ser reenviado.">
-        {!hooks.length && <p className="text-suave">Nenhum aviso para este pagamento. Só há avisos quando a plataforma tem um URL de webhook.</p>}
+        {!hooks.length && <p className="text-suave">Nenhum aviso para este pagamento.</p>}
         <ul className={`divide-y divide-linha text-[15px] ${hooks.length ? "border-y border-linha" : ""}`}>
           {hooks.map((h) => (
             <li key={h.id} className="flex flex-wrap items-center justify-between gap-3 py-3.5">

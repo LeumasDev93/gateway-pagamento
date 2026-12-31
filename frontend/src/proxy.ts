@@ -9,7 +9,7 @@ export function proxy(req: NextRequest) {
   if (!mensagem) return NextResponse.next();
   return new NextResponse(
     `<!doctype html><html lang="pt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Serviço indisponível</title>
-<style>body{margin:0;min-height:100vh;display:grid;place-items:center;font-family:system-ui,sans-serif;background:#f4f6f8;color:#14212b}main{max-width:380px;margin:16px;padding:28px;background:#fff;border:1px solid #dde3e8;border-radius:12px}h1{font-size:20px;margin:0 0 8px}p{margin:0;line-height:1.5}</style></head>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;font-family:system-ui,sans-serif;background:#eff4f4;color:#14212b}main{max-width:380px;margin:16px;padding:28px;background:#fff;border:1px solid #d3dcdf;border-top:4px solid #0b5c73;border-radius:12px}h1{font-size:22px;font-weight:800;margin:0 0 8px}p{margin:0;line-height:1.5}</style></head>
 <body><main><h1>Serviço indisponível</h1><p>${esc(mensagem)}</p></main></body></html>`,
     { status: 503, headers: { "Content-Type": "text/html; charset=utf-8", "Retry-After": "120", "Cache-Control": "no-store" } },
   );
