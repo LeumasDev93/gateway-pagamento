@@ -13,7 +13,7 @@ const LOTE_MAX = 1000;
 const ROTAS = [
   "/", "/entrar", "/senha", "/docs", "/indisponivel", "/api/auth/portal", "/api/auth/sso/callback", "/sso/callback", "/pagamento/recibo/{reference}",
   "/gestor", "/gestor/empresas", "/gestor/empresas/{id}", "/gestor/pagamentos", "/gestor/definicoes",
-  "/painel", "/painel/pagamentos", "/painel/pagamentos/{ref}", "/painel/integracao", "/painel/utilizadores", "/painel/exportar",
+  "/painel", "/painel/pagamentos", "/painel/pagamentos/{ref}", "/painel/sisp", "/painel/integracao", "/painel/utilizadores", "/painel/exportar",
 ];
 /** Continuam a funcionar em manutenção: a saúde e tudo o que o gestor precisa para entrar e trabalhar. */
 const ISENTOS = ["/api/saude", "/api/auth", "/sso", "/entrar", "/senha", "/gestor", "/indisponivel"];

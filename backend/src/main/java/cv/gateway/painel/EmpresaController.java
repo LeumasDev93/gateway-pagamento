@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/interno/empresa")
 public class EmpresaController {
+    private final CredenciaisSisp sispConfigs;
     private final JdbcClient db;
     private final PaymentService payments;
     private final Movimentos movimentos;
@@ -27,7 +28,8 @@ public class EmpresaController {
     private final UrlGuard guard;
     private final WebhookService webhooks;
 
-    public EmpresaController(JdbcClient db, PaymentService payments, Movimentos movimentos, Contas contas, Cripto cripto, Tokens tokens, UrlGuard guard, WebhookService webhooks) {
+    public EmpresaController(JdbcClient db, PaymentService payments, Movimentos movimentos, Contas contas, Cripto cripto, Tokens tokens, UrlGuard guard, WebhookService webhooks, CredenciaisSisp sispConfigs) {
+        this.sispConfigs = sispConfigs;
         this.db = db;
         this.payments = payments;
         this.movimentos = movimentos;
@@ -80,6 +82,23 @@ public class EmpresaController {
                 .orElseThrow(() -> new GatewayException(404, "Aviso não encontrado ou já entregue."));
         webhooks.deliverDue(ref);
         return Resultado.of("Reenvio feito: veja o resultado na lista.");
+    }
+
+    /** Sem o endereço do SISP: esse só o gestor define. */
+    public record Credenciais(@NotNull(message = "obrigatório") @Pattern(regexp = "\\d{1,20}", message = "só pode ter algarismos") String posId, @Size(max = 200) String posAutCode,
+            @Size(max = 30) String merchantId) {}
+
+    public record CredenciaisVista(String environment, String posId, String merchantId) {}
+
+    @GetMapping("/admin/sisp")
+    List<CredenciaisVista> sisp(@RequestAttribute PainelUser painelUser) {
+        return sispConfigs.list(painelUser.companyId()).stream().map(s -> new CredenciaisVista(s.environment(), s.posId(), s.merchantId())).toList();
+    }
+
+    @PutMapping("/admin/sisp/{environment}")
+    Resultado saveSisp(@RequestAttribute PainelUser painelUser, @PathVariable String environment, @Valid @RequestBody Credenciais body) {
+        sispConfigs.save(painelUser.id(), painelUser.companyId(), environment, body.posId(), body.posAutCode(), body.merchantId(), null, true);
+        return Resultado.of("Credenciais guardadas.");
     }
 
     @GetMapping("/admin/integracoes")

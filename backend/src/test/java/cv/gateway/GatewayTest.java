@@ -370,8 +370,28 @@ class GatewayTest {
         reader = ok(painel(reader, "POST", "/conta/senha", Map.of("atual", secret(r, 1), "nova", Cripto.token(16)))).get("token").asString();
         assertEquals(200, painel(reader, "GET", "/empresa/pagamentos", null).status());
         assertEquals(403, painel(reader, "GET", "/empresa/admin/integracoes", null).status());
+        assertEquals(403, painel(reader, "GET", "/empresa/admin/sisp", null).status());
+        assertEquals(403, painel(reader, "PUT", "/empresa/admin/sisp/teste", Map.of("posId", "1", "posAutCode", "x")).status());
         assertEquals(403, painel(reader, "POST", "/empresa/admin/utilizadores", Map.of()).status());
         assertEquals(400, painel(b.session, "POST", "/empresa/admin/utilizadores", Map.of("nome", "X", "email", "x@beta.test", "perfil", "GESTOR")).status());
+    }
+
+    @Test
+    void empresaConfiguraAsSuasCredenciais() {
+        var c = company("credenciais");
+        assertEquals(400, painel(c.session, "PUT", "/empresa/admin/sisp/producao", Map.of("posId", "123")).status(), "código obrigatório");
+        assertEquals(400, painel(c.session, "PUT", "/empresa/admin/sisp/outro", Map.of("posId", "123", "posAutCode", "x")).status());
+        assertEquals(400, painel(c.session, "PUT", "/empresa/admin/sisp/producao", Map.of("posId", "abc", "posAutCode", "x")).status());
+        ok(painel(manager, "PUT", "/gestor/empresas/" + c.id + "/sisp/producao", Map.of("posId", "111", "posAutCode", "codigo-gestor", "initUrl", "https://mc.vinti4net.cv/x")));
+        ok(painel(c.session, "PUT", "/empresa/admin/sisp/producao", Map.of("posId", "456789", "posAutCode", "codigo-empresa")));
+        ok(painel(c.session, "PUT", "/empresa/admin/sisp/producao", Map.of("posId", "456789", "merchantId", "M1")));
+        assertEquals("456789 M1 https://mc.vinti4net.cv/x", db.sql("SELECT pos_id || ' ' || merchant_id || ' ' || init_url FROM sisp_configs WHERE company_id = CAST(:c AS uuid) AND environment = 'producao'")
+                .param("c", c.id).query(String.class).single(), "a empresa não muda o endereço do SISP");
+        String seen = ok(painel(c.session, "GET", "/empresa/admin/sisp", null)).toString();
+        assertTrue(seen.contains("456789") && !seen.contains("codigo") && !seen.contains("vinti4"), seen);
+        assertFalse(painel(a.session, "GET", "/empresa/admin/sisp", null).body().contains("456789"), "outra empresa não vê");
+        assertEquals(0, db.sql("SELECT count(*) FROM sisp_configs WHERE company_id = CAST(:c AS uuid)").param("c", a.id).query(Integer.class).single());
+        client(c, "producao");
     }
 
     @Test
