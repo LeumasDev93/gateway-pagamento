@@ -35,6 +35,8 @@ Em teste, uma empresa sem credenciais SISP usa o simulador. Em produção não h
 
 ## Produção
 
+No Coolify: seguir [docs/coolify.md](docs/coolify.md). Sem Docker:
+
 1. Backend: definir as variáveis de `backend/.env.example`, `mvn package` e `java -jar target/gateway-sisp.jar`. As tabelas são criadas no arranque (Flyway).
 2. Frontend: definir as variáveis de `frontend/.env.example`, `npm run build` e `npm start`.
 3. Os dois atrás de HTTPS. No proxy, bloquear `/interno` para o exterior e definir `X-Real-IP` e `X-Forwarded-For`; no backend, `FORWARD_HEADERS=native`.

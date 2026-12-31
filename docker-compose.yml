@@ -1,0 +1,49 @@
+# Implantação no Coolify: base de dados, API (Spring Boot) e painéis (Next.js).
+# As variáveis SERVICE_* são geradas pelo Coolify. Passos em docs/coolify.md.
+services:
+  gatewaydb:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: gateway
+      POSTGRES_USER: gateway
+      POSTGRES_PASSWORD: ${SERVICE_PASSWORD_BASEDADOS:?}
+    volumes:
+      - gateway-dados:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gateway -d gateway"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  gatewayapi:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      gatewaydb: { condition: service_healthy }
+    environment:
+      - SERVICE_URL_GATEWAYAPI_8080
+      # Endereço público da API (https), sem barra final. O SISP devolve o cliente para aqui.
+      - APP_URL=${APP_URL:?}
+      - DATABASE_URL=jdbc:postgresql://gatewaydb:5432/gateway
+      - DATABASE_USER=gateway
+      - DATABASE_PASSWORD=${SERVICE_PASSWORD_BASEDADOS:?}
+      - ENCRYPTION_KEY=${SERVICE_REALBASE64_32_CIFRA:?}
+      - PAINEL_KEY=${SERVICE_PASSWORD_64_PAINEL:?}
+      - GESTOR_EMAIL=${GESTOR_EMAIL:?}
+      - GESTOR_PASSWORD=${SERVICE_PASSWORD_GESTOR:?}
+      - FORWARD_HEADERS=native
+
+  gatewaypainel:
+    build: ./frontend
+    restart: unless-stopped
+    depends_on:
+      gatewayapi: { condition: service_healthy }
+    environment:
+      - SERVICE_URL_GATEWAYPAINEL_3200
+      - BACKEND_URL=http://gatewayapi:8080
+      - API_PUBLIC_URL=${APP_URL:?}
+      - PAINEL_KEY=${SERVICE_PASSWORD_64_PAINEL:?}
+
+volumes:
+  gateway-dados:
