@@ -384,14 +384,20 @@ class GatewayTest {
         assertEquals(400, painel(c.session, "PUT", "/empresa/admin/sisp/producao", Map.of("posId", "abc", "posAutCode", "x")).status());
         ok(painel(manager, "PUT", "/gestor/empresas/" + c.id + "/sisp/producao", Map.of("posId", "111", "posAutCode", "codigo-gestor", "initUrl", "https://mc.vinti4net.cv/x")));
         ok(painel(c.session, "PUT", "/empresa/admin/sisp/producao", Map.of("posId", "456789", "posAutCode", "codigo-empresa")));
-        ok(painel(c.session, "PUT", "/empresa/admin/sisp/producao", Map.of("posId", "456789", "merchantId", "M1")));
-        assertEquals("456789 M1 https://mc.vinti4net.cv/x", db.sql("SELECT pos_id || ' ' || merchant_id || ' ' || init_url FROM sisp_configs WHERE company_id = CAST(:c AS uuid) AND environment = 'producao'")
-                .param("c", c.id).query(String.class).single(), "a empresa não muda o endereço do SISP");
+        for (var bad : List.of(Map.of("initUrl", "https://mau.test/x"), Map.of("initUrl", "http://mc.vinti4net.cv/x"), Map.of("language", "fr"))) {
+            var body = new java.util.HashMap<String, Object>(Map.of("posId", "456789"));
+            body.putAll(bad);
+            assertEquals(400, painel(c.session, "PUT", "/empresa/admin/sisp/producao", body).status(), bad.toString());
+        }
+        ok(painel(c.session, "PUT", "/empresa/admin/sisp/producao", Map.of("posId", "456789", "merchantId", "M1", "initUrl", "https://mc.vinti4net.cv/y", "language", "en")));
+        assertEquals("456789 M1 https://mc.vinti4net.cv/y en", db.sql("SELECT pos_id || ' ' || merchant_id || ' ' || init_url || ' ' || language FROM sisp_configs WHERE company_id = CAST(:c AS uuid) AND environment = 'producao'")
+                .param("c", c.id).query(String.class).single());
         String seen = ok(painel(c.session, "GET", "/empresa/admin/sisp", null)).toString();
-        assertTrue(seen.contains("456789") && !seen.contains("codigo") && !seen.contains("vinti4"), seen);
+        assertTrue(seen.contains("456789") && !seen.contains("codigo"), seen);
+        client(c, "producao");
+        assertTrue(send("GET", ok(intent(c)).get("checkoutUrl").asString(), null).body().contains("name=\"languageMessages\" value=\"en\""), "o idioma segue para o SISP");
         assertFalse(painel(a.session, "GET", "/empresa/admin/sisp", null).body().contains("456789"), "outra empresa não vê");
         assertEquals(0, db.sql("SELECT count(*) FROM sisp_configs WHERE company_id = CAST(:c AS uuid)").param("c", a.id).query(Integer.class).single());
-        client(c, "producao");
     }
 
     @Test

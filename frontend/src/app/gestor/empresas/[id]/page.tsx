@@ -14,7 +14,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   if (!isUuid(id)) notFound();
   const { company: c, sisp: configs, users, log } = await get<{
     company: Company;
-    sisp: { environment: string; posId: string; merchantId: string | null; initUrl: string | null }[];
+    sisp: { environment: string; posId: string; merchantId: string | null; initUrl: string | null; language: string }[];
     users: PanelUser[];
     log: { name: string | null; action: string; detail: string | null; createdAt: string }[];
   }>(`/gestor/empresas/${id}`);
@@ -39,6 +39,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                 <Field label="POS ID" name="posId" defaultValue={s?.posId} inputMode="numeric" required />
                 <Field label="Código de autorização (posAutCode)" name="posAutCode" type="password" autoComplete="new-password" required={!s} hint={s ? "Guardado e cifrado. Preencha só para substituir." : undefined} />
                 <Field label="Merchant ID" name="merchantId" defaultValue={s?.merchantId ?? ""} />
+                <label className="rotulo">Idioma da página de pagamento<select name="language" defaultValue={s?.language ?? "pt"} className="campo font-normal"><option value="pt">Português</option><option value="en">Inglês</option></select></label>
                 <Field label="Endereço do SISP" name="initUrl" type="url" defaultValue={s?.initUrl ?? ""} hint="Vazio usa o endereço oficial" />
               </ActionForm>
             </section>

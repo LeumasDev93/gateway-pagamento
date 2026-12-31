@@ -36,7 +36,7 @@ export async function toggleCompany(company: string, active: boolean, _p: Action
   return run("PUT", `/${id(company)}/estado`, { active });
 }
 export async function saveSisp(company: string, environment: string, _: ActionState, d: FormData) {
-  return run("PUT", `/${id(company)}/sisp/${id(environment)}`, pick(d, "posId", "posAutCode", "merchantId", "initUrl"));
+  return run("PUT", `/${id(company)}/sisp/${id(environment)}`, pick(d, "posId", "posAutCode", "merchantId", "initUrl", "language"));
 }
 export async function resetPassword(company: string, user: string, _p: ActionState, _d: FormData) {
   return run("POST", `/${id(company)}/utilizadores/${id(user)}/senha`);
