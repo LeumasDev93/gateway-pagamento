@@ -1,7 +1,7 @@
 package cv.gateway.pagamentos;
 
 import cv.gateway.config.GatewayException;
-import cv.gateway.config.GatewayProperties;
+import cv.gateway.config.Definicoes;
 import cv.gateway.seguranca.ApiClient;
 import cv.gateway.seguranca.Cripto;
 import cv.gateway.sisp.Fingerprint;
@@ -37,14 +37,14 @@ public class PaymentService {
     private final JdbcClient db;
     private final SispConfigs configs;
     private final Cripto cripto;
-    private final GatewayProperties props;
+    private final Definicoes definicoes;
     private final JsonMapper json;
 
-    public PaymentService(JdbcClient db, SispConfigs configs, Cripto cripto, GatewayProperties props, JsonMapper json) {
+    public PaymentService(JdbcClient db, SispConfigs configs, Cripto cripto, Definicoes definicoes, JsonMapper json) {
         this.db = db;
         this.configs = configs;
         this.cripto = cripto;
-        this.props = props;
+        this.definicoes = definicoes;
         this.json = json;
     }
 
@@ -55,6 +55,7 @@ public class PaymentService {
     public record Total(String status, int count, BigDecimal total) {}
 
     public Intent create(ApiClient client, IntentRequest r) {
+        String publicUrl = definicoes.requirePublicUrl();
         var config = configs.find(client.companyId(), client.environment())
                 .orElseThrow(() -> new GatewayException(503, "A empresa ainda não tem credenciais SISP de produção."));
         String session = UUID.randomUUID().toString();
@@ -75,7 +76,7 @@ public class PaymentService {
                 .query(UUID.class).optional().orElseThrow(() -> new GatewayException(409, "Já existe um pagamento com este merchantRef."));
         Payment p = find(reference).orElseThrow();
         return new Intent(p.amount(), p.currency(), reference, p.status(), Payment.instant(p.createdAt()), session,
-                props.appUrl() + "/pagamento/checkout/" + reference + "?sessionId=" + session);
+                publicUrl + "/pagamento/checkout/" + reference + "?sessionId=" + session);
     }
 
     /** Sem restrição de empresa: só para o checkout, o retorno do SISP e o envio de webhooks. */
@@ -179,7 +180,7 @@ public class PaymentService {
         f.put("amount", p.plainAmount());
         f.put("currency", CVE);
         f.put("is3DSec", "1");
-        f.put("urlMerchantResponse", props.appUrl() + "/webhook/sisp/pagamentos/retorno/" + p.reference());
+        f.put("urlMerchantResponse", definicoes.requirePublicUrl() + "/webhook/sisp/pagamentos/retorno/" + p.reference());
         f.put("languageMessages", "pt");
         f.put("timeStamp", timeStamp);
         f.put("fingerprintversion", "1");

@@ -1,42 +1,26 @@
 package cv.gateway.painel;
 
 import cv.gateway.config.GatewayException;
-import cv.gateway.config.GatewayProperties;
 import cv.gateway.seguranca.Cripto;
 import cv.gateway.seguranca.Tokens;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
-import org.springframework.boot.ApplicationArguments;
-import org.springframework.boot.ApplicationRunner;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Component;
 
 /** Contas de utilizador, palavras-passe e registo de ações. */
 @Component
-public class Contas implements ApplicationRunner {
+public class Contas {
     private final JdbcClient db;
     private final Tokens tokens;
-    private final GatewayProperties props;
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder(12);
     // Usado quando o email não existe, para o tempo de resposta não revelar que contas existem
     private final String dummy = encoder.encode("conta-inexistente");
 
-    public Contas(JdbcClient db, Tokens tokens, GatewayProperties props) {
+    public Contas(JdbcClient db, Tokens tokens) {
         this.db = db;
         this.tokens = tokens;
-        this.props = props;
-    }
-
-    @Override
-    public void run(ApplicationArguments args) {
-        String email = props.gestorEmail();
-        String password = props.gestorPassword();
-        if (email == null || email.isBlank() || password == null || password.isBlank()) return;
-        if (db.sql("SELECT count(*) FROM users WHERE role = 'GESTOR'").query(Integer.class).single() > 0) return;
-        checkPassword(password);
-        db.sql("INSERT INTO users (role, name, email, password_hash) VALUES ('GESTOR', 'Gestor', :e, :p) ON CONFLICT DO NOTHING")
-                .param("e", email.strip().toLowerCase()).param("p", encoder.encode(password)).update();
     }
 
     /** O BCrypt só usa os primeiros 72 bytes. */

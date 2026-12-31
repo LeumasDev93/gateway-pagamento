@@ -1,61 +1,95 @@
 # Publicar no Coolify
 
-O `docker-compose.yml` cria três serviços: `gatewaydb` (PostgreSQL), `gatewayapi` (Spring Boot) e `gatewaypainel` (Next.js).
-Só a API e os painéis têm domínio. A base de dados não fica exposta à Internet.
+Três recursos no mesmo projeto e ambiente, por esta ordem: base de dados, API e painéis.
+Precisa de dois domínios apontados para o servidor (registos `A`), por exemplo `api-pagamentos.exemplo.cv` e `pagamentos.exemplo.cv`.
 
-## 1. Domínios
+## 1. Base de dados
 
-No DNS, criar dois registos `A` para o IP do servidor do Coolify, por exemplo:
+1. **New → PostgreSQL** (17 ou 18). Deixar o utilizador, a palavra-passe e a base que o Coolify propõe.
+2. **Make it publicly available** desligado. **Save** e **Start**.
+3. Copiar o **Postgres URL (internal)**.
 
-- `api-pagamentos.exemplo.cv`: API e página de pagamento
-- `pagamentos.exemplo.cv`: painéis do gestor e das empresas
+As tabelas são criadas pela API no primeiro arranque.
 
-## 2. Criar o recurso
+## 2. API
 
-1. **Projects → (projeto) → New → Public Repository** (se o repositório for privado: **Private Repository (with GitHub App)**).
-2. Repositório `https://github.com/LeumasDev93/gateway-pagamento`, ramo `main`.
-3. **Build Pack**: `Docker Compose`. **Base Directory**: `/`. **Docker Compose Location**: `/docker-compose.yml`.
+**New → Public Repository**: `https://github.com/LeumasDev93/gateway-pagamento`, ramo `main`.
 
-## 3. Domínios dos serviços
-
-| Serviço | Domínio a escrever |
+| Campo | Valor |
 | --- | --- |
-| `gatewayapi` | `https://api-pagamentos.exemplo.cv:8080` |
-| `gatewaypainel` | `https://pagamentos.exemplo.cv:3200` |
-
-O número no fim indica a porta interna. Os clientes usam o endereço sem porta.
-
-## 4. Variáveis de ambiente
-
-Preencher só estas duas:
+| Build Pack | `Dockerfile` |
+| Base Directory | `/backend` |
+| Dockerfile Location | `/Dockerfile` |
+| Ports Exposes | `8080` |
+| Domains | `https://api-pagamentos.exemplo.cv` |
 
 | Variável | Valor |
 | --- | --- |
-| `APP_URL` | `https://api-pagamentos.exemplo.cv` (com https, sem porta nem barra final) |
-| `GESTOR_EMAIL` | email da conta do gestor |
+| `DATABASE_URL` | o **Postgres URL (internal)** completo, colado sem alterações |
+| `ENCRYPTION_KEY` | 32 bytes em base64 (comando abaixo) |
+| `PAINEL_KEY` | texto aleatório com 32 caracteres ou mais (comando abaixo) |
 
-As variáveis `SERVICE_PASSWORD_*` e `SERVICE_REALBASE64_32_CIFRA` são geradas pelo Coolify.
+Gerar as chaves no PowerShell:
 
-**Guardar uma cópia de `SERVICE_REALBASE64_32_CIFRA` fora do servidor.** Se se perder ou mudar, as credenciais SISP e as chaves
-de assinatura guardadas ficam ilegíveis.
+```powershell
+$b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b)   # ENCRYPTION_KEY
+$b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); -join ($b | % { $_.ToString('x2') })   # PAINEL_KEY
+```
 
-## 5. Deploy
+**Guardar uma cópia da `ENCRYPTION_KEY` fora do servidor.** Se se perder ou mudar, as credenciais SISP guardadas ficam ilegíveis.
 
-1. Carregar em **Deploy**. A primeira construção demora alguns minutos.
-2. Confirmar que `https://api-pagamentos.exemplo.cv/actuator/health` responde `"status":"UP"`.
-3. Abrir `https://pagamentos.exemplo.cv` e entrar com o `GESTOR_EMAIL` e a palavra-passe que está em `SERVICE_PASSWORD_GESTOR`.
-   Esta só serve para criar a conta no primeiro arranque: mudá-la depois no Coolify não altera a conta.
+**Deploy** e confirmar que `https://api-pagamentos.exemplo.cv/actuator/health` responde `"status":"UP"`.
+
+### Criar o primeiro gestor
+
+No recurso da API, separador **Terminal**:
+
+```
+criar-gestor email@exemplo.cv
+```
+
+O comando mostra uma palavra-passe provisória, que tem de ser mudada na primeira entrada. Se o gestor perder a palavra-passe,
+correr o mesmo comando com o mesmo email: cria outra e termina as sessões abertas.
+
+## 3. Painéis
+
+**New → Public Repository**, com o mesmo repositório e ramo.
+
+| Campo | Valor |
+| --- | --- |
+| Build Pack | `Dockerfile` |
+| Base Directory | `/frontend` |
+| Dockerfile Location | `/Dockerfile` |
+| Ports Exposes | `3200` |
+| Domains | `https://pagamentos.exemplo.cv` |
+
+| Variável | Valor |
+| --- | --- |
+| `BACKEND_URL` | `https://api-pagamentos.exemplo.cv` |
+| `PAINEL_KEY` | igual à da API |
+
+**Deploy**, abrir `https://pagamentos.exemplo.cv` e entrar com o gestor.
+
+## 4. Configurar no portal
+
+Em **Definições**, escrever o endereço público da API (`https://api-pagamentos.exemplo.cv`). Sem ele não se criam pagamentos.
+As empresas e as credenciais SISP de cada uma configuram-se em **Empresas**.
 
 ## Cópias de segurança
 
-Os dados estão no volume `gateway-dados`. Agendar uma cópia diária da base `gateway` (utilizador `gateway`) para fora do servidor.
-Não apagar os volumes ao recriar o recurso.
+No recurso PostgreSQL, separador **Backups**: agendar uma cópia diária, de preferência para um armazenamento S3 externo.
+
+## Alternativa
+
+O `docker-compose.yml` cria os três serviços num só recurso (Build Pack `Docker Compose`). As variáveis são todas geradas
+pelo Coolify. É preciso pôr a porta interna nos domínios: `gatewayapi` com `:8080` e `gatewaypainel` com `:3200`.
 
 ## Problemas frequentes
 
 | Sintoma | Causa provável |
 | --- | --- |
-| O deploy pede uma variável | Falta `APP_URL` ou `GESTOR_EMAIL` |
-| «No available server» ou «Bad Gateway» | Falta a porta interna no domínio do serviço, ou o serviço ainda está a arrancar |
-| A API falha com erro de palavra-passe da base | `SERVICE_PASSWORD_BASEDADOS` mudou depois de o volume ter sido criado |
-| O cliente paga e não volta à loja | `APP_URL` não é o domínio público da API |
+| «DATABASE_URL inválido» | O URL não foi colado inteiro |
+| `UnknownHostException` | A API e a base não estão no mesmo servidor/rede do Coolify, ou foi usado o URL errado |
+| «Bad Gateway» | **Ports Exposes** errado, ou o serviço ainda está a arrancar |
+| O painel não consegue entrar | `PAINEL_KEY` diferente nos dois recursos |
+| O cliente paga e não volta à loja | O endereço em **Definições** não é o domínio público da API |

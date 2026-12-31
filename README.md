@@ -26,7 +26,15 @@ npm install
 npm run dev
 ```
 
-Abrir http://localhost:3200. A conta do primeiro gestor está em `backend/.env.local`.
+Abrir http://localhost:3200. Com a API a correr, criar o primeiro gestor noutro terminal, dentro de `backend/`:
+
+```
+mvn spring-boot:test-run "-Dspring-boot.run.arguments=criar-gestor gestor@exemplo.cv"
+```
+
+O comando mostra uma palavra-passe provisória. Depois de entrar, definir em **Definições** o endereço da API: `http://localhost:8080`.
+(Para aceitar `http://localhost`, `backend/.env.local` tem de ter `PERMITIR_URL_LOCAL=true`.)
+
 Em teste, uma empresa sem credenciais SISP usa o simulador. Em produção não há simulador.
 
 ## Testes
@@ -37,9 +45,9 @@ Em teste, uma empresa sem credenciais SISP usa o simulador. Em produção não h
 
 No Coolify: seguir [docs/coolify.md](docs/coolify.md). Sem Docker:
 
-1. Backend: definir as variáveis de `backend/.env.example`, `mvn package` e `java -jar target/gateway-sisp.jar`. As tabelas são criadas no arranque (Flyway).
+1. Backend: definir as variáveis de `backend/.env.example`, `mvn package` e `java -jar target/gateway-sisp.jar`. As tabelas são criadas no arranque (Flyway). Primeiro gestor: `java -jar target/gateway-sisp.jar criar-gestor email@exemplo.cv`.
 2. Frontend: definir as variáveis de `frontend/.env.example`, `npm run build` e `npm start`.
-3. Os dois atrás de HTTPS. No proxy, bloquear `/interno` para o exterior e definir `X-Real-IP` e `X-Forwarded-For`; no backend, `FORWARD_HEADERS=native`.
+3. Os dois atrás de HTTPS. No proxy, bloquear `/interno` para o exterior e definir `X-Real-IP` e `X-Forwarded-For`.
 4. Guardar uma cópia de `ENCRYPTION_KEY`: sem ela, as credenciais SISP guardadas ficam ilegíveis.
 
 O reenvio de webhooks e a expiração de pagamentos correm sozinhos no backend, a cada 30 segundos.

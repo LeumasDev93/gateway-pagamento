@@ -30,7 +30,7 @@ public class PainelInterceptor implements HandlerInterceptor {
     public boolean preHandle(HttpServletRequest req, HttpServletResponse res, Object handler) {
         if (!Cripto.equal(req.getHeader("X-Painel-Key"), props.painelKey())) throw new GatewayException(404, "Não encontrado.");
         String path = req.getServletPath();
-        if (path.equals("/interno/entrar") || path.startsWith("/interno/recibo/")) return true;
+        if (path.equals("/interno/entrar") || path.equals("/interno/endereco") || path.startsWith("/interno/recibo/")) return true;
 
         PainelUser user = tokens.resolve(Tokens.Kind.PAINEL, req.getHeader("Authorization"))
                 .flatMap(id -> db.sql("""

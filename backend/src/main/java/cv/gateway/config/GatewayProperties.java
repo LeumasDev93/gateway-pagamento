@@ -8,14 +8,6 @@ import org.springframework.validation.annotation.Validated;
 @Validated
 @ConfigurationProperties("gateway")
 public record GatewayProperties(
-        @NotBlank String appUrl,
         @NotBlank String encryptionKey,
         @NotBlank @Size(min = 32) String painelKey,
-        String gestorEmail,
-        String gestorPassword,
-        boolean permitirUrlLocal) {
-
-    public GatewayProperties {
-        appUrl = appUrl == null ? null : appUrl.strip().replaceAll("/+$", "");
-    }
-}
+        boolean permitirUrlLocal) {}

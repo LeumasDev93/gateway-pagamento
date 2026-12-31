@@ -1,7 +1,7 @@
 package cv.gateway.pagamentos;
 
 import cv.gateway.config.GatewayException;
-import cv.gateway.config.GatewayProperties;
+import cv.gateway.config.Definicoes;
 import cv.gateway.seguranca.Cripto;
 import cv.gateway.sisp.Fingerprint;
 import cv.gateway.sisp.SispConfigs;
@@ -22,13 +22,13 @@ public class CheckoutController {
     private static final Logger log = LoggerFactory.getLogger(CheckoutController.class);
     private final PaymentService payments;
     private final WebhookService webhooks;
-    private final GatewayProperties props;
+    private final Definicoes definicoes;
     private final JdbcClient db;
 
-    public CheckoutController(PaymentService payments, WebhookService webhooks, GatewayProperties props, JdbcClient db) {
+    public CheckoutController(PaymentService payments, WebhookService webhooks, Definicoes definicoes, JdbcClient db) {
         this.payments = payments;
         this.webhooks = webhooks;
-        this.props = props;
+        this.definicoes = definicoes;
         this.db = db;
     }
 
@@ -102,7 +102,7 @@ public class CheckoutController {
         var cancelled = new LinkedHashMap<>(ids);
         cancelled.put("UserCancelled", "true");
 
-        String action = props.appUrl() + "/webhook/sisp/pagamentos/retorno/" + reference;
+        String action = definicoes.requirePublicUrl() + "/webhook/sisp/pagamentos/retorno/" + reference;
         return Html.page(200, "Simulador SISP", "<p><strong>Simulador: não há cobrança real</strong></p><h1>" + Html.esc(amount) + " CVE</h1><p>Referência " + Html.esc(ref) + "</p>"
                 + Html.form("pagar", action, paid, "<button class=\"primary\">Pagar com cartão de teste</button>")
                 + Html.form("recusar", action, declined, "<button>Simular cartão recusado</button>")

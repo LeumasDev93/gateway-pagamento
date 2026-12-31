@@ -7,6 +7,12 @@ import { send } from "@/lib/backend";
 const pick = (d: FormData, ...keys: string[]) => Object.fromEntries(keys.map((k) => [k, String(d.get(k) ?? "").trim()]));
 const COMPANY = ["nome", "nif", "email", "telefone", "website"];
 
+export async function saveSettings(_: ActionState, d: FormData) {
+  const result = await send("PUT", "/gestor/definicoes", pick(d, "url"));
+  revalidatePath("/gestor", "layout");
+  return result;
+}
+
 async function run(method: "POST" | "PUT", path: string, body?: unknown) {
   const result = await send(method, `/gestor/empresas${path}`, body);
   revalidatePath("/gestor", "layout");

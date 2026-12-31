@@ -1,8 +1,10 @@
 package cv.gateway.painel;
 
+import cv.gateway.config.Definicoes;
 import cv.gateway.config.GatewayException;
 import cv.gateway.seguranca.Cripto;
 import cv.gateway.seguranca.PainelUser;
+import cv.gateway.webhooks.UrlGuard;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
@@ -22,12 +24,16 @@ public class GestorController {
     private final Contas contas;
     private final Cripto cripto;
     private final Movimentos movimentos;
+    private final Definicoes definicoes;
+    private final UrlGuard urls;
 
-    public GestorController(JdbcClient db, Contas contas, Cripto cripto, Movimentos movimentos) {
+    public GestorController(JdbcClient db, Contas contas, Cripto cripto, Movimentos movimentos, Definicoes definicoes, UrlGuard urls) {
         this.db = db;
         this.contas = contas;
         this.cripto = cripto;
         this.movimentos = movimentos;
+        this.definicoes = definicoes;
+        this.urls = urls;
     }
 
     private static final String EMAIL = "[^\\s@]+@[^\\s@]+\\.[^\\s@]+";
@@ -63,6 +69,18 @@ public class GestorController {
     @GetMapping("/pagamentos")
     Movimentos.Pagina payments(@RequestParam(required = false) UUID empresa, @ModelAttribute Movimentos.Pesquisa pesquisa) {
         return movimentos.search(empresa, pesquisa);
+    }
+
+    public record NovoEndereco(@NotBlank(message = "obrigatório") @Size(max = 200) String url) {}
+
+    @PutMapping("/definicoes")
+    Resultado settings(@RequestAttribute PainelUser painelUser, @Valid @RequestBody NovoEndereco body) {
+        URI u = urls.check(body.url().strip().replaceAll("/+$", ""));
+        if (!u.getRawPath().isEmpty() || u.getRawQuery() != null || u.getRawFragment() != null)
+            throw new GatewayException(400, "Escreva só o domínio, por exemplo https://api.exemplo.cv");
+        definicoes.savePublicUrl(u.toString());
+        contas.audit(painelUser.id(), null, "definicoes.endereco", u.toString());
+        return Resultado.of("Endereço guardado.");
     }
 
     @GetMapping("/empresas")
