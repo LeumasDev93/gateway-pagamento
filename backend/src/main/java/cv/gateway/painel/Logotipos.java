@@ -18,7 +18,8 @@ import org.springframework.web.bind.annotation.RestController;
 /** Logótipo de cada empresa. Guardado na base de dados e servido publicamente: é o que o cliente vê no checkout. */
 @RestController
 public class Logotipos {
-    static final int MAXIMO = 300 * 1024;
+    /** Só uma proteção contra ficheiros absurdos: o painel reduz a imagem antes de a enviar. */
+    static final int MAXIMO = 8 * 1024 * 1024;
     private final JdbcClient db;
 
     public Logotipos(JdbcClient db) {
@@ -42,7 +43,7 @@ public class Logotipos {
         } catch (IllegalArgumentException e) {
             throw new GatewayException(400, "O logótipo não é uma imagem válida.");
         }
-        if (bytes.length > MAXIMO) throw new GatewayException(400, "O logótipo não pode ter mais de 300 KB.");
+        if (bytes.length > MAXIMO) throw new GatewayException(400, "O logótipo é demasiado grande. Escolha uma imagem com menos de 8 MB.");
         String tipo = tipo(bytes);
         if (tipo == null) throw new GatewayException(400, "O logótipo tem de ser uma imagem PNG, JPEG ou WebP.");
         if (db.sql("UPDATE companies SET logo = :l, logo_type = :t WHERE id = :id").param("l", bytes).param("t", tipo).param("id", company).update() == 0)

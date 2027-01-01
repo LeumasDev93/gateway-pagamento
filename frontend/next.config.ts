@@ -4,6 +4,8 @@ const nextConfig: NextConfig = {
   // O Dockerfile usa a versão autónoma, sem node_modules
   output: process.env.STANDALONE ? "standalone" : undefined,
   poweredByHeader: false,
+  // Logótipos: a imagem é reduzida no browser, mas o pedido pode trazer o ficheiro original se isso falhar
+  experimental: { serverActions: { bodySizeLimit: "12mb" } },
   async headers() {
     return [
       {

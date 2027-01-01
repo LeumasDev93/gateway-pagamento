@@ -41,7 +41,6 @@ async function run(method: "POST" | "PUT", path: string, body?: unknown) {
 async function imagem(d: FormData): Promise<{ dados: string } | { error: string }> {
   const f = d.get("logo");
   if (!(f instanceof File) || !f.size) return { dados: "" };
-  if (f.size > 300 * 1024) return { error: "O logótipo não pode ter mais de 300 KB." };
   return { dados: Buffer.from(await f.arrayBuffer()).toString("base64") };
 }
 
